@@ -40,6 +40,29 @@ function normalizeSidePref(pref) {
   return 'random';
 }
 
+function normalizeInstitutions(raw) {
+  if (!raw || raw === 'random' || raw.mode === 'random') return 'random';
+  const out = {};
+  ['legislative', 'executive', 'local', 'presidential'].forEach((id) => {
+    const val = raw[id];
+    out[id] = val === 'manipulator' || val === 'defender' || val === 'neutral' ? val : 'neutral';
+  });
+  return out;
+}
+
+function sanitizeAvatar(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const mode = raw.mode === 'photo' || raw.mode === 'badge_only' ? raw.mode : 'preset';
+  const starId = String(raw.starId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+  let faceDataUrl = '';
+  if (typeof raw.faceDataUrl === 'string' && raw.faceDataUrl.length <= 72000) {
+    if (/^data:image\/(png|jpeg|jpg|webp);base64,[a-zA-Z0-9+/=]+$/.test(raw.faceDataUrl)) {
+      faceDataUrl = raw.faceDataUrl;
+    }
+  }
+  return { mode, starId, faceDataUrl };
+}
+
 function createRoomManager() {
   const clients = new Map(); // clientId -> client
   const tokens = new Map(); // token -> { clientId, roomCode, side, nickname }
@@ -145,6 +168,8 @@ function createRoomManager() {
       mySide: side,
       myNickname: selfSeat ? selfSeat.nickname : '',
       oppNickname: oppSeat ? oppSeat.nickname : '線上對手',
+      myAvatar: selfSeat ? selfSeat.avatar || null : null,
+      oppAvatar: oppSeat ? oppSeat.avatar || null : null,
       oppConnected: oppSeat ? !!oppSeat.connected : false,
       personas: room.personas,
       isPublicMatch: room.isPublicMatch
@@ -155,7 +180,10 @@ function createRoomManager() {
     room.status = 'playing';
     room.waitingHost = null;
     room.updatedAt = Date.now();
-    room.engine = new GameEngine({ cityId: room.cityId });
+    room.engine = new GameEngine({
+      cityId: room.cityId,
+      institutions: room.institutionsConfig || 'random'
+    });
     room.personas = {
       manipulator: crypto.randomInt(0, 2),
       defender: crypto.randomInt(0, 2)
@@ -165,6 +193,7 @@ function createRoomManager() {
         clientId: manipClient.id,
         token: manipClient.token,
         nickname: manipClient.nickname,
+        avatar: manipClient.avatar || null,
         connected: true,
         rematchReady: false,
         disconnectTimer: null
@@ -173,6 +202,7 @@ function createRoomManager() {
         clientId: defClient.id,
         token: defClient.token,
         nickname: defClient.nickname,
+        avatar: defClient.avatar || null,
         connected: true,
         rematchReady: false,
         disconnectTimer: null
@@ -277,6 +307,8 @@ function createRoomManager() {
   function handleHello(client, msg) {
     const nick = sanitizeText(msg.nickname, 16);
     if (nick) client.nickname = nick;
+    const av = sanitizeAvatar(msg.avatar);
+    if (av) client.avatar = av;
 
     const incomingToken = sanitizeText(msg.token, 64);
     if (incomingToken && tokens.has(incomingToken)) {
@@ -363,12 +395,15 @@ function createRoomManager() {
   function handleCreateRoom(client, msg) {
     const nick = sanitizeText(msg.nickname, 16);
     if (nick) client.nickname = nick;
+    const av = sanitizeAvatar(msg.avatar);
+    if (av) client.avatar = av;
 
     handleClientLeave(client, true);
 
     const code = generateRoomCode(rooms);
     const hostSidePref = normalizeSidePref(msg.hostSidePref);
     const cityId = normalizeCityId(msg.cityId);
+    const institutionsConfig = normalizeInstitutions(msg.institutions);
 
     const room = {
       code,
@@ -376,6 +411,7 @@ function createRoomManager() {
       isPublicMatch: false,
       hostSidePref,
       cityId,
+      institutionsConfig,
       createdAt: Date.now(),
       updatedAt: Date.now(),
       waitingHost: {
@@ -396,6 +432,7 @@ function createRoomManager() {
       code,
       hostSidePref,
       cityId,
+      institutions: institutionsConfig,
       nickname: client.nickname
     });
     broadcastLobbyStats();
@@ -404,6 +441,8 @@ function createRoomManager() {
   function handleJoinRoom(client, msg) {
     const nick = sanitizeText(msg.nickname, 16);
     if (nick) client.nickname = nick;
+    const av = sanitizeAvatar(msg.avatar);
+    if (av) client.avatar = av;
 
     const code = sanitizeText(msg.code, 12).toUpperCase();
     if (!code) {
@@ -446,6 +485,8 @@ function createRoomManager() {
   function handleQuickMatch(client, msg) {
     const nick = sanitizeText(msg.nickname, 16);
     if (nick) client.nickname = nick;
+    const av = sanitizeAvatar(msg.avatar);
+    if (av) client.avatar = av;
 
     if (client.roomCode) {
       const existing = rooms.get(client.roomCode);
@@ -460,6 +501,7 @@ function createRoomManager() {
 
     const mySidePref = normalizeSidePref(msg.sidePref);
     const myCityId = normalizeCityId(msg.cityId);
+    const myInstitutions = normalizeInstitutions(msg.institutions);
 
     // 清除佇列中的斷線失效項
     for (let i = matchQueue.length - 1; i >= 0; i--) {
@@ -491,6 +533,7 @@ function createRoomManager() {
           isPublicMatch: true,
           hostSidePref: 'random',
           cityId: chosenCity,
+          institutionsConfig: oppEntry.institutions !== 'random' ? oppEntry.institutions : myInstitutions,
           createdAt: Date.now(),
           updatedAt: Date.now(),
           waitingHost: null,
@@ -512,6 +555,7 @@ function createRoomManager() {
       clientId: client.id,
       sidePref: mySidePref,
       cityId: myCityId,
+      institutions: myInstitutions,
       enqueuedAt: Date.now()
     });
 
@@ -830,6 +874,7 @@ function createRoomManager() {
       id: clientId,
       token,
       nickname: `市民${String(nextClientSeq).padStart(2, '0')}`,
+      avatar: null,
       ws,
       roomCode: null,
       side: null,

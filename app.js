@@ -1,53 +1,54 @@
 (function () {
   'use strict';
 
-  const { CardsData, GameEngine, GameAI, OnlineClient, Sfx, CitySim } = window.MindTug;
+  const { CardsData, GameEngine, GameAI, OnlineClient, Sfx, CitySim, StarMaker } = window.MindTug;
 
   const NICKNAME_STORAGE_KEY = 'mindtug_nickname_v1';
+  const AVATAR_STORAGE_KEY = 'mindtug_avatars_v1';
 
   const OPPONENT_CAST = {
     manipulator: [
       {
-        name: '黑影頻率師',
-        role: '匿名暗網・帽T耳機操盤手',
+        name: '抹黑選戰候選人・黑影派',
+        role: '負面選戰候選人・空頭支票／暗網操盤',
         avatar: 'assets/cutout-shadow-1.png',
         idle: 'assets/cutout-shadow-1.png',
         taunt: 'assets/live-shadow-taunt.png',
         sulk: 'assets/live-shadow-sulk.png',
         cast: 'assets/live-shadow-cast.png',
-        intro: '「螢幕後面的鍵盤敲一下，整座城市的風向就會開始轉動…」'
+        intro: '「當選先喊發兩萬就對了，誰管國庫有沒有錢！」'
       },
       {
-        name: '無面操盤手',
-        role: '高領風衣・紅線幕後操弄者',
+        name: '抹黑選戰候選人・大砲派',
+        role: '負面選戰候選人・人身攻擊／抹黑造謠',
         avatar: 'assets/cutout-shadow-2.png',
         idle: 'assets/cutout-shadow-2.png',
         taunt: 'assets/live-shadow-taunt.png',
         sulk: 'assets/live-shadow-sulk.png',
         cast: 'assets/live-shadow-cast.png',
-        intro: '「每個人心裡都有裂縫，我只是負責把紅線接上去。」'
+        intro: '「私德醜照先砸出去再說，髒汙高又怎樣，贏下選票才是真的！」'
       }
     ],
     defender: [
       {
-        name: '民意改革派候選人',
-        role: '公民陣營・查核簡報政治家',
+        name: '陽光政見候選人・改革派',
+        role: '正面選戰候選人・財政透明／SIFT查核',
         avatar: 'assets/cutout-politician-1.png',
         idle: 'assets/cutout-politician-1.png',
         taunt: 'assets/live-politician-taunt.png',
         sulk: 'assets/live-politician-sulk.png',
         cast: 'assets/live-politician-cast.png',
-        intro: '「把原始資料與市政藍圖攤開來，市民自然看得出誰在說真話。」'
+        intro: '「每一筆預算都要經得起檢驗，絕不開兩萬塊的空頭支票騙選票。」'
       },
       {
-        name: '透明治理派候選人',
-        role: '公民陣營・政策監督政治家',
+        name: '陽光政見候選人・清廉派',
+        role: '正面選戰候選人・反賄檢舉／乾淨選風',
         avatar: 'assets/cutout-politician-2.png',
         idle: 'assets/cutout-politician-2.png',
         taunt: 'assets/live-politician-taunt.png',
         sulk: 'assets/live-politician-sulk.png',
         cast: 'assets/live-politician-cast.png',
-        intro: '「每一個數據都有出處，我們絕不讓謠言決定這座城市的未來。」'
+        intro: '「我們拒絕人身攻擊與黑金買票，用政見帶給市民真正的未來！」'
       }
     ]
   };
@@ -102,6 +103,14 @@
     M20: '「猜猜這段幾可亂真的密室錄音檔，要花多少時間查證？」',
     M21: '「洗版機器人全體上線，把熱搜榜全部推進最後引爆線！」',
     M22: '「地下盤口一開出來，觀望的人自然會跟著風向搖擺！」',
+    M23: '「選上立刻每人普發兩萬現金！至於財源？選贏再說啦！」',
+    M24: '「這桌伴手禮跟免費流水席請大家吃飽，投票記得蓋對格喔！」',
+    M25: '「管他什麼政見，直接把對手的家世跟長相拿出來罵最省事！」',
+    M26: '「這張修圖醜照丟進群組，今晚就能讓他百口莫辯！」',
+    IM_LEG: '「我們握有立法院多數，這條法案今天就是要強渡關山！」',
+    IM_EXE: '「行政院稽查人員已經到門口了，看誰還敢亂講話！」',
+    IM_LOC: '「抱歉囉，地方政府路權沒核准，今天廣場只有我們能造勢！」',
+    IM_PRE: '「以總統府高度宣布全國進入對決狀態，在野全部都有問題！」',
     D01: '「提前打好認知防毒疫苗，假訊息一來就會自己破功。」',
     D02: '「先用 SIFT 查證原始時間軸與出處，絕不隨風起舞。」',
     D03: '「用清楚好懂的查核圖卡，把被剪斷的事實補齊！」',
@@ -123,7 +132,15 @@
     D19: '「搶在最後一格引爆前精準拆彈！反擊時刻就是現在！」',
     D20: '「把各派系請上公民圓桌，把對立火氣化成具體方案！」',
     D21: '「AI 深偽鑑定掃描啟動！所有暗樁貼文全部現出原形！」',
-    D22: '「空戰直播加上街頭掃街車，雙線合擊全力拉票！」'
+    D22: '「空戰直播加上街頭掃街車，雙線合擊全力拉票！」',
+    D23: '「把市庫收支算給大家看，說要普發兩萬根本是沒財源的芭樂票！」',
+    D24: '「反賄選檢舉專線開張！買票綁樁抓到一個重罰一個！」',
+    D25: '「忍無可忍！既然你只會抹黑，我也把你的黑歷史攤出來！」',
+    D26: '「我們公開所有競選經費與財產，用清白乾淨贏得這座城市！」',
+    ID_LEG: '「立法院三讀通過反滲透與透明保護法案，守住每位市民的隱私！」',
+    ID_EXE: '「行政院檢警調同步收網！造謠主嫌與買票鏈全部依法偵辦！」',
+    ID_LOC: '「地方市政建設成果就擺在市民眼前，透明巡迴歡迎親自檢驗！」',
+    ID_PRE: '「從總統府向全體市民喊話：我們要團結建設，不要內部撕裂！」'
   };
 
   // 低信任（<40）反對／質疑政府小對話
@@ -242,6 +259,18 @@
       forcedUntil: 0,
       lastAutoMood: 'idle'
     },
+    avatars: {
+      self: { mode: 'preset', starId: 'star-ming', faceDataUrl: '' },
+      opp: { mode: 'preset', starId: 'star-hao', faceDataUrl: '' },
+      editingTarget: 'self'
+    },
+    institutions: {
+      mode: 'random',
+      legislative: 'defender',
+      executive: 'defender',
+      local: 'manipulator',
+      presidential: 'manipulator'
+    },
     online: {
       client: null,
       connStatus: 'disconnected',
@@ -251,6 +280,8 @@
       mySide: 'defender',
       myNickname: '公民玩家',
       oppNickname: '線上對手',
+      myAvatar: null,
+      oppAvatar: null,
       isPublicMatch: false,
       oppConnected: true,
       inQueue: false,
@@ -279,6 +310,49 @@
     if (state.mode === 'online') return state.remoteState;
     if (!state.engine) return null;
     return state.engine.getPublicState(getViewerSide());
+  }
+
+  function loadSavedAvatars() {
+    try {
+      const raw = localStorage.getItem(AVATAR_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.self) state.avatars.self = parsed.self;
+        if (parsed && parsed.opp) state.avatars.opp = parsed.opp;
+      }
+    } catch (_) {}
+  }
+
+  function saveAvatars() {
+    try {
+      localStorage.setItem(
+        AVATAR_STORAGE_KEY,
+        JSON.stringify({ self: state.avatars.self, opp: state.avatars.opp })
+      );
+    } catch (_) {}
+  }
+
+  function getInstitutionsPayload() {
+    if (state.institutions.mode === 'random') return 'random';
+    return {
+      mode: 'custom',
+      legislative: state.institutions.legislative,
+      executive: state.institutions.executive,
+      local: state.institutions.local,
+      presidential: state.institutions.presidential
+    };
+  }
+
+  function getAvatarConfigForSide(side, viewerSide) {
+    if (state.mode === 'online') {
+      return side === viewerSide
+        ? state.online.myAvatar || state.avatars.self
+        : state.online.oppAvatar || state.avatars.opp;
+    }
+    if (state.mode === '2p') {
+      return side === 'defender' ? state.avatars.self : state.avatars.opp;
+    }
+    return side === viewerSide ? state.avatars.self : state.avatars.opp;
   }
 
   function loadSavedNickname() {
@@ -550,6 +624,8 @@
         state.online.mySide = msg.mySide || 'defender';
         state.online.myNickname = msg.myNickname || state.online.myNickname;
         state.online.oppNickname = msg.oppNickname || '線上對手';
+        state.online.myAvatar = msg.myAvatar || state.avatars.self;
+        state.online.oppAvatar = msg.oppAvatar || null;
         state.online.isPublicMatch = !!msg.isPublicMatch;
         state.online.oppConnected = msg.oppConnected !== false;
         state.online.inQueue = false;
@@ -752,6 +828,88 @@
     }
   }
 
+  function renderStarStageUI() {
+    if (!StarMaker) return;
+    const target = state.avatars.editingTarget;
+    const current = state.avatars[target];
+    const sideHint =
+      state.mode === '1p-atk'
+        ? target === 'self'
+          ? 'manipulator'
+          : 'defender'
+        : target === 'self'
+        ? 'defender'
+        : 'manipulator';
+
+    const selfTab = document.getElementById('star-tab-self');
+    const oppTab = document.getElementById('star-tab-opp');
+    if (selfTab) selfTab.classList.toggle('active', target === 'self');
+    if (oppTab) oppTab.classList.toggle('active', target === 'opp');
+
+    const grid = document.getElementById('star-preset-grid');
+    if (grid) {
+      grid.innerHTML = '';
+      StarMaker.STAR_PRESETS.forEach((p) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className =
+          'star-preset-card' +
+          (!current.faceDataUrl && current.starId === p.id ? ' selected' : '');
+        const imgUrl = StarMaker.getSpriteUrl({ mode: 'preset', starId: p.id }, p.side, 'idle');
+        const sideLabel = p.side === 'defender' ? '☀️ 陽光' : '🎭 抹黑';
+        card.innerHTML = `
+          <img src="${imgUrl}" alt="${p.name}" />
+          <div class="star-preset-name">${p.name}</div>
+          <span class="star-preset-side ${p.side}">${sideLabel}</span>
+        `;
+        card.addEventListener('click', () => {
+          const badgeOnly = document.getElementById('badge-only-check');
+          current.starId = p.id;
+          current.faceDataUrl = '';
+          current.mode = badgeOnly && badgeOnly.checked ? 'badge_only' : 'preset';
+          saveAvatars();
+          renderStarStageUI();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    const previewImg = document.getElementById('star-preview-img');
+    const previewName = document.getElementById('star-preview-name');
+    const previewDesc = document.getElementById('star-preview-desc');
+    const clearBtn = document.getElementById('clear-photo-btn');
+    const badgeCheck = document.getElementById('badge-only-check');
+
+    if (badgeCheck) badgeCheck.checked = current.mode === 'badge_only';
+    if (clearBtn) clearBtn.classList.toggle('hidden', !current.faceDataUrl);
+
+    if (current.faceDataUrl) {
+      if (previewImg) {
+        previewImg.src = StarMaker.getSpriteUrl(current, sideHint, 'idle', (readyUrl) => {
+          previewImg.src = readyUrl;
+        });
+      }
+      if (previewName) previewName.textContent = target === 'self' ? '自訂上傳候選人' : '自訂對手候選人';
+      if (previewDesc) previewDesc.textContent = current.mode === 'badge_only' ? '旁側圓頭像模式（保留 2D 立繪）' : '已自動套版明星三缺一 Q 版造型！';
+    } else {
+      const preset = StarMaker.getPreset(current.starId);
+      if (previewImg) previewImg.src = StarMaker.getSpriteUrl(current, preset.side, 'idle');
+      if (previewName) previewName.textContent = preset.name;
+      if (previewDesc) previewDesc.textContent = preset.tag;
+    }
+
+    const atkBannerImg = document.getElementById('banner-atk-img');
+    const defBannerImg = document.getElementById('banner-def-img');
+    if (atkBannerImg) {
+      const atkCfg = getAvatarConfigForSide('manipulator', 'defender');
+      atkBannerImg.src = StarMaker.getSpriteUrl(atkCfg, 'manipulator', 'taunt', (u) => { atkBannerImg.src = u; });
+    }
+    if (defBannerImg) {
+      const defCfg = getAvatarConfigForSide('defender', 'defender');
+      defBannerImg.src = StarMaker.getSpriteUrl(defCfg, 'defender', 'idle', (u) => { defBannerImg.src = u; });
+    }
+  }
+
   function pickRandomOpponents() {
     const mIdx = Math.floor(Math.random() * OPPONENT_CAST.manipulator.length);
     const dIdx = Math.floor(Math.random() * OPPONENT_CAST.defender.length);
@@ -762,6 +920,7 @@
   }
 
   function initSetupUI() {
+    loadSavedAvatars();
     state.online.myNickname = loadSavedNickname();
     const nickInput = document.getElementById('player-nickname-input');
     if (nickInput) {
@@ -769,10 +928,98 @@
       nickInput.addEventListener('change', () => {
         const nick = saveNickname(nickInput.value);
         if (state.online.client && state.online.connStatus === 'connected') {
-          state.online.client.hello(nick);
+          state.online.client.hello(nick, state.avatars.self);
         }
       });
     }
+
+    // 明星三缺一舞台與上傳照片綁定
+    const starTabSelf = document.getElementById('star-tab-self');
+    const starTabOpp = document.getElementById('star-tab-opp');
+    if (starTabSelf) {
+      starTabSelf.addEventListener('click', () => {
+        state.avatars.editingTarget = 'self';
+        renderStarStageUI();
+      });
+    }
+    if (starTabOpp) {
+      starTabOpp.addEventListener('click', () => {
+        state.avatars.editingTarget = 'opp';
+        renderStarStageUI();
+      });
+    }
+
+    const uploadBtn = document.getElementById('upload-photo-btn');
+    const uploadInput = document.getElementById('photo-upload-input');
+    const clearPhotoBtn = document.getElementById('clear-photo-btn');
+    const badgeOnlyCheck = document.getElementById('badge-only-check');
+
+    if (uploadBtn && uploadInput) {
+      uploadBtn.addEventListener('click', () => uploadInput.click());
+      uploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !StarMaker) return;
+        StarMaker.processUploadedPhoto(file).then(
+          (faceDataUrl) => {
+            const targetObj = state.avatars[state.avatars.editingTarget];
+            targetObj.faceDataUrl = faceDataUrl;
+            targetObj.mode = badgeOnlyCheck && badgeOnlyCheck.checked ? 'badge_only' : 'photo';
+            saveAvatars();
+            renderStarStageUI();
+            if (state.online.client && state.online.connStatus === 'connected' && state.avatars.editingTarget === 'self') {
+              state.online.client.hello(readNicknameInput(), state.avatars.self);
+            }
+          },
+          (err) => {
+            showOnlineAlert(err.message || '圖片處理失敗', false);
+          }
+        );
+        uploadInput.value = '';
+      });
+    }
+
+    if (clearPhotoBtn) {
+      clearPhotoBtn.addEventListener('click', () => {
+        const targetObj = state.avatars[state.avatars.editingTarget];
+        targetObj.faceDataUrl = '';
+        targetObj.mode = badgeOnlyCheck && badgeOnlyCheck.checked ? 'badge_only' : 'preset';
+        saveAvatars();
+        renderStarStageUI();
+      });
+    }
+
+    if (badgeOnlyCheck) {
+      badgeOnlyCheck.addEventListener('change', () => {
+        const targetObj = state.avatars[state.avatars.editingTarget];
+        targetObj.mode = badgeOnlyCheck.checked
+          ? 'badge_only'
+          : targetObj.faceDataUrl
+          ? 'photo'
+          : 'preset';
+        saveAvatars();
+        renderStarStageUI();
+      });
+    }
+
+    // 四大憲政機關開局設定
+    const instModeSelect = document.getElementById('inst-mode-select');
+    const instCustomGrid = document.getElementById('inst-custom-grid');
+    if (instModeSelect && instCustomGrid) {
+      instModeSelect.addEventListener('change', () => {
+        state.institutions.mode = instModeSelect.value;
+        instCustomGrid.classList.toggle('hidden', state.institutions.mode !== 'custom');
+      });
+    }
+    ['legislative', 'executive', 'local', 'presidential'].forEach((id) => {
+      const sel = document.getElementById(`inst-${id}`);
+      if (sel) {
+        sel.addEventListener('change', () => {
+          state.institutions[id] = sel.value;
+        });
+      }
+    });
+
+    renderStarStageUI();
 
     aiProfileOptions.innerHTML = '';
     CardsData.AI_PROFILES.forEach((p, idx) => {
@@ -906,7 +1153,8 @@
           return;
         }
         const sidePref = document.getElementById('qm-side-select').value;
-        c.quickMatch(readNicknameInput(), sidePref, state.cityId);
+        if (Sfx) Sfx.unlock();
+        c.quickMatch(readNicknameInput(), sidePref, state.cityId, getInstitutionsPayload(), state.avatars.self);
       });
     }
 
@@ -926,7 +1174,8 @@
           return;
         }
         const hostPref = document.getElementById('host-side-select').value;
-        c.createRoom(readNicknameInput(), hostPref, state.cityId);
+        if (Sfx) Sfx.unlock();
+        c.createRoom(readNicknameInput(), hostPref, state.cityId, getInstitutionsPayload(), state.avatars.self);
       });
     }
 
@@ -977,7 +1226,8 @@
         showOnlineAlert('請輸入好友提供的 6 碼房號。', false);
         return;
       }
-      c.joinRoom(code, readNicknameInput());
+      if (Sfx) Sfx.unlock();
+      c.joinRoom(code, readNicknameInput(), state.avatars.self);
     }
     if (joinRoomBtn) joinRoomBtn.addEventListener('click', submitJoinRoom);
     if (joinRoomInput) {
@@ -1046,17 +1296,45 @@
     }, { once: true });
 
     const sfxBtn = document.getElementById('sfx-toggle-btn');
-    if (sfxBtn && Sfx) {
-      const updateSfxLabel = () => {
+    const bgmBtn = document.getElementById('bgm-toggle-btn');
+    const bgmNextBtn = document.getElementById('bgm-next-btn');
+
+    function updateAudioLabels() {
+      if (sfxBtn && Sfx) {
         sfxBtn.textContent = Sfx.isMuted() ? '🔇' : '🔊';
-        sfxBtn.title = Sfx.isMuted() ? '音效已靜音（點擊開啟）' : '音效已開啟（點擊靜音）';
-      };
-      updateSfxLabel();
-      sfxBtn.addEventListener('click', () => {
-        Sfx.toggleMute();
-        Sfx.unlock();
-        updateSfxLabel();
-      });
+        sfxBtn.title = Sfx.isMuted() ? '全部音效已靜音（點擊開啟）' : '音效已開啟（點擊靜音）';
+      }
+      if (bgmBtn && Sfx) {
+        const active = Sfx.isBgmEnabled() && !Sfx.isMuted();
+        bgmBtn.textContent = active ? `🎵 ${Sfx.getBgmName().slice(0, 6)}` : '🔇 戰歌關';
+        bgmBtn.title = `台灣選舉戰歌（目前：${Sfx.getBgmName()}）— 點擊開關`;
+      }
+    }
+
+    if (Sfx) {
+      updateAudioLabels();
+      if (sfxBtn) {
+        sfxBtn.addEventListener('click', () => {
+          Sfx.toggleMute();
+          Sfx.unlock();
+          updateAudioLabels();
+        });
+      }
+      if (bgmBtn) {
+        bgmBtn.addEventListener('click', () => {
+          Sfx.toggleBgm();
+          updateAudioLabels();
+        });
+      }
+      if (bgmNextBtn) {
+        bgmNextBtn.addEventListener('click', () => {
+          const name = Sfx.nextBgm();
+          updateAudioLabels();
+          if (state.mode === 'online' && !setupModal.classList.contains('hidden')) {
+            showOnlineAlert(`已切換台灣選舉戰歌：${name}`, true);
+          }
+        });
+      }
     }
 
     if (CitySim) {
@@ -1223,6 +1501,41 @@
           showCutInBanner(ev.title, ev.detail, 'neutral', '📺 突發頭條新聞');
           break;
         }
+        case 'bribe': {
+          if (Sfx) Sfx.bribeCoins();
+          showCutInBanner(ev.title, ev.detail, ev.side, '💸 賄選空頭支票');
+          if (CitySim) CitySim.triggerHypnosis(ev.targetVoterId);
+          break;
+        }
+        case 'mud_attack': {
+          if (Sfx) Sfx.mudSlap();
+          triggerScreenShake();
+          if (CitySim) CitySim.triggerBrawl(2);
+          showCutInBanner(ev.title, ev.detail, ev.side, '💩 人身攻擊抹黑');
+          break;
+        }
+        case 'gavel': {
+          if (Sfx) Sfx.gavelStrike();
+          triggerScreenShake();
+          showCutInBanner(ev.title, ev.detail, ev.side, '🏛️ 憲政機關特權');
+          break;
+        }
+        case 'arrest': {
+          if (Sfx) Sfx.policeSiren();
+          triggerScreenShake();
+          showCutInBanner(ev.title, ev.detail, 'defender', '🚓 檢調出動執法');
+          if (oppSide === 'manipulator') {
+            triggerLiveAction('sulk', '「可惡…檢調居然真的查過來了！！」', 3400);
+          }
+          break;
+        }
+        case 'dirt_backlash': {
+          if (Sfx) { Sfx.mudSlap(); Sfx.crowdArgue(); }
+          triggerScreenShake();
+          if (CitySim) CitySim.triggerBrawl(2);
+          showCutInBanner(ev.title, ev.detail, ev.side, '🤢 選風髒汙反噬！');
+          break;
+        }
         default:
           break;
       }
@@ -1310,7 +1623,10 @@
     }
 
     if (isHiddenTrack) {
-      if (Sfx) Sfx.cardPlay(side);
+      if (Sfx) {
+        if (isOppAction) Sfx.opponentCardPlay(side);
+        else Sfx.cardPlay(side);
+      }
       if (targetId) {
         setVoterReaction(targetId, '咦？群組突然出現一則怪貼文，是真的嗎…', 'shock', 'shocked');
       }
@@ -1318,7 +1634,10 @@
     }
 
     if (!card) return;
-    if (Sfx) Sfx.cardPlay(side);
+    if (Sfx) {
+      if (isOppAction) Sfx.opponentCardPlay(side);
+      else Sfx.cardPlay(side);
+    }
 
     if (side === 'manipulator') {
       if (card.goesToTrack && targetId) {
@@ -1356,6 +1675,14 @@
         setVoterReaction('youth', '怎麼熱搜榜突然全被同一批貼文洗滿了？！', 'shock', 'shocked');
       } else if (card.id === 'M22' && targetId) {
         setVoterReaction(targetId, '聽說地下盤口風向變了，真的假的？', 'shock', 'shocked');
+      } else if (card.id === 'M23' && targetId) {
+        setVoterReaction(targetId, '真的要普發兩萬嗎？！有點心動耶…', 'shock', 'shocked');
+      } else if (card.id === 'M24' && targetId) {
+        setVoterReaction(targetId, '免費餐會跟禮品拿得好不好意思…', 'shock', 'shocked');
+      } else if (card.id === 'M25' && targetId) {
+        setVoterReaction(targetId, '罵人家長相與家人真的太難聽了吧！', 'anti', 'shocked');
+      } else if (card.id === 'IM_LEG' || card.id === 'IM_EXE' || card.id === 'IM_LOC' || card.id === 'IM_PRE') {
+        setVoterReaction('rational', '居然動用公權力與法案強壓對手！', 'anti', 'shocked');
       } else if (card.id === 'M12') {
         const pubNow = getCurrentPublicState();
         if (pubNow) {
@@ -1418,6 +1745,16 @@
         setVoterReaction('rational', 'AI 鑑定把幕後暗樁貼文一次揭露出來了！', 'aware', 'happy');
       } else if (card.id === 'D22' && targetId) {
         setVoterReaction(targetId, '掃街車跟直播雙管齊下，很有感！', 'aware', 'happy');
+      } else if (card.id === 'D23' && targetId) {
+        setVoterReaction(targetId, '算完財政預算才知道發兩萬根本畫大餅！', 'aware', 'happy');
+      } else if (card.id === 'D24') {
+        setVoterReaction('grassroots', '檢舉賄選重罰！大家不要再拿走路工了！', 'aware', 'happy');
+      } else if (card.id === 'D25' && targetId) {
+        setVoterReaction(targetId, '兩位候選人都互相揭黑料了，火藥味好重…', 'shock', 'shocked');
+      } else if (card.id === 'D26') {
+        setVoterReaction('rational', '公開帳目承諾不抹黑，選風終於清流一點！', 'aware', 'happy');
+      } else if (card.id === 'ID_LEG' || card.id === 'ID_EXE' || card.id === 'ID_LOC' || card.id === 'ID_PRE') {
+        setVoterReaction('office', '終於看到公權力依法抓假消息、保護市民！', 'aware', 'happy');
       }
     }
   }
@@ -1469,11 +1806,15 @@
 
   function startNewGame() {
     if (state.mode === 'online') return;
+    if (Sfx) Sfx.unlock();
     setupModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     handoffModal.classList.add('hidden');
     state.remoteState = null;
-    state.engine = new GameEngine({ cityId: state.cityId });
+    state.engine = new GameEngine({
+      cityId: state.cityId,
+      institutions: getInstitutionsPayload()
+    });
     state.selectedHandIdx = null;
     state.aiBusy = false;
     state.prevStances = {};
@@ -1766,9 +2107,9 @@
       sideLabel.textContent = pub.activeSide === viewer ? '輪到你出牌！' : '等待對家行動…';
     }
 
-    document.getElementById('atk-vote-label').textContent = `操弄方：${pub.votes.atkVotes} 票`;
+    document.getElementById('atk-vote-label').textContent = `抹黑候選人：${pub.votes.atkVotes} 票`;
     document.getElementById('abs-vote-label').textContent = `棄權：${pub.votes.abstainVotes}`;
-    document.getElementById('def-vote-label').textContent = `防禦方：${pub.votes.defVotes} 票`;
+    document.getElementById('def-vote-label').textContent = `陽光候選人：${pub.votes.defVotes} 票`;
     document.getElementById('bar-atk').style.width = `${pub.votes.atkVotes}%`;
     document.getElementById('bar-abs').style.width = `${pub.votes.abstainVotes}%`;
     document.getElementById('bar-def').style.width = `${pub.votes.defVotes}%`;
@@ -1833,6 +2174,21 @@
       }
     }
 
+    // 四大憲政機關控制權橫條
+    const instBar = document.getElementById('institutions-bar');
+    if (instBar && pub.institutions && CardsData.INSTITUTIONS) {
+      instBar.innerHTML = '';
+      CardsData.INSTITUTIONS.forEach((inst) => {
+        const owner = pub.institutions[inst.id] || 'neutral';
+        const pill = document.createElement('span');
+        pill.className = `inst-pill owner-${owner}`;
+        const ownerTxt = owner === 'defender' ? '☀️ 陽光方掌控' : owner === 'manipulator' ? '🎭 抹黑方掌控' : '⚖️ 中立';
+        pill.textContent = `${inst.icon} ${inst.name}：${ownerTxt}`;
+        pill.title = inst.desc;
+        instBar.appendChild(pill);
+      });
+    }
+
     const banner = document.getElementById('event-banner');
     if (pub.turnEvent) {
       banner.classList.remove('hidden');
@@ -1883,9 +2239,31 @@
     }
 
     const avatarImg = document.getElementById('opp-avatar');
-    const targetSrc = oppPersona[activeMood] || oppPersona.avatar;
+    const oppAvatarCfg = getAvatarConfigForSide(oppSide, viewer);
+    let targetSrc = oppPersona[activeMood] || oppPersona.avatar;
+    if (StarMaker && oppAvatarCfg && oppAvatarCfg.mode !== 'badge_only') {
+      targetSrc = StarMaker.getSpriteUrl(oppAvatarCfg, oppSide, activeMood, (readyUrl) => {
+        if (avatarImg) avatarImg.src = readyUrl;
+      });
+    }
     if (avatarImg.getAttribute('src') !== targetSrc) {
       avatarImg.src = targetSrc;
+    }
+
+    const oppBadgeEl = document.getElementById('opp-badge-avatar');
+    if (oppBadgeEl && StarMaker) {
+      const badgeSrc = StarMaker.getFaceBadgeUrl(oppAvatarCfg, oppSide);
+      if (oppBadgeEl.getAttribute('src') !== badgeSrc) oppBadgeEl.src = badgeSrc;
+    }
+
+    const oppDirt = pub.dirt ? pub.dirt[oppSide] || 0 : 0;
+    const oppDirtPill = document.getElementById('opp-dirt-pill');
+    const oppDirtFill = document.getElementById('opp-dirt-fill');
+    const oppDirtMeter = document.getElementById('opp-dirt-meter');
+    if (oppDirtPill) oppDirtPill.textContent = `💩 對手髒汙值：${oppDirt} / 100`;
+    if (oppDirtFill) oppDirtFill.style.width = `${oppDirt}%`;
+    if (oppDirtMeter) {
+      oppDirtMeter.title = `【對手髒汙值：${oppDirt} / 100】\n• >= 50：拖累社會信任 -6、撕裂 +6\n• >= 75：引發選民公憤反噬倒戈！`;
     }
 
     const moodBadgeEl = document.getElementById('opp-mood-badge');
@@ -1915,17 +2293,21 @@
         comboStandee.classList.add('hidden');
       }
     }
+    const oppPresetName =
+      StarMaker && oppAvatarCfg && oppAvatarCfg.starId && !oppAvatarCfg.faceDataUrl
+        ? StarMaker.getPreset(oppAvatarCfg.starId).name
+        : oppPersona.name;
     document.getElementById('opp-name').textContent =
-      state.mode === 'online' ? `${oppPersona.name}｜${state.online.oppNickname}` : oppPersona.name;
+      state.mode === 'online' ? `${oppPresetName}｜${state.online.oppNickname}` : oppPresetName;
 
     const profileObj = CardsData.AI_PROFILES.find((p) => p.id === state.aiProfileId);
     document.getElementById('opp-role-tag').textContent =
       state.mode === 'online'
         ? state.online.oppConnected
-          ? `連線對家｜${state.online.isPublicMatch ? '公開快速配對' : '好友房號對戰'}`
+          ? `連線對手｜${state.online.isPublicMatch ? '公開快速配對' : '好友房號對戰'}`
           : '⚠️ 對手暫時斷線，等待重連中…'
         : oppSide === 'manipulator' && state.mode === '1p-def' && profileObj
-        ? `造謠對家・${profileObj.name}`
+        ? `抹黑候選人・${profileObj.name}`
         : oppPersona.role;
     document.getElementById('opp-ap-pill').textContent = `AP ${oppInfo.ap}/${oppInfo.maxAp}`;
     document.getElementById('opp-speech').textContent = oppSide === 'manipulator' ? state.atkSpeech : state.defSpeech;
@@ -2092,10 +2474,26 @@
       pieceEl.onclick = isTarget ? () => handleTargetClick('voter', v.id) : null;
     });
 
-    // 右翼：我方氣泡與戰情電報
-    const selfSideLabel = viewer === 'defender' ? '我方：透明防禦方' : '我方：認知操弄方';
+    // 右翼：我方氣泡、代表頭像、髒汙值與戰情電報
+    const selfSideLabel = viewer === 'defender' ? '我方：陽光政見候選人' : '我方：抹黑選戰候選人';
     document.getElementById('self-role-tag').textContent =
       state.mode === 'online' ? `${selfSideLabel}｜${state.online.myNickname}` : selfSideLabel;
+
+    const selfBadgeEl = document.getElementById('self-badge-avatar');
+    if (selfBadgeEl && StarMaker) {
+      const selfCfg = getAvatarConfigForSide(viewer, viewer);
+      const selfBadgeSrc = StarMaker.getFaceBadgeUrl(selfCfg, viewer);
+      if (selfBadgeEl.getAttribute('src') !== selfBadgeSrc) selfBadgeEl.src = selfBadgeSrc;
+    }
+
+    const selfDirt = pub.dirt ? pub.dirt[viewer] || 0 : 0;
+    const selfDirtPill = document.getElementById('self-dirt-pill');
+    const selfDirtFill = document.getElementById('self-dirt-fill');
+    if (selfDirtPill) {
+      selfDirtPill.textContent = `💩 我方髒汙值：${selfDirt} / 100（>=50 扣信任、>=75 反噬）`;
+    }
+    if (selfDirtFill) selfDirtFill.style.width = `${selfDirt}%`;
+
     renderWingTabs();
     document.getElementById('self-speech').textContent = viewer === 'defender' ? state.defSpeech : state.atkSpeech;
     document.getElementById('ap-display').textContent = `行動點數：${activePlayer.ap} / ${activePlayer.maxAp}`;
@@ -2111,7 +2509,7 @@
 
     // 底部第一人稱扇形手牌
     document.getElementById('hand-owner-title').textContent =
-      (viewer === 'manipulator' ? '暗線操盤手手牌' : '透明防禦方手牌') + '（滑鼠滑上卡片發亮拉起）';
+      (viewer === 'manipulator' ? '抹黑候選人戰術手牌' : '陽光候選人政見手牌') + '（滑鼠滑上卡片發亮拉起）';
 
     const hintBar = document.getElementById('action-hint-bar');
     const cancelBtn = document.getElementById('cancel-select-btn');
@@ -2160,6 +2558,7 @@
       div.className =
         'hand-card ' +
         (viewer === 'manipulator' ? 'side-manipulator' : 'side-defender') +
+        (card.isInstitution ? ' is-institution' : '') +
         (disabled ? ' disabled' : '') +
         (willCombo && !disabled ? ' can-combo' : '') +
         (state.selectedHandIdx === idx ? ' selected' : '');
@@ -2173,6 +2572,7 @@
             <div>
               <span class="card-code">${card.code}</span>
               ${willCombo ? '<span class="card-combo-tag">⚡連鎖</span>' : ''}
+              ${card.dirtGain ? `<span class="card-dirt-tag">💩+${card.dirtGain}</span>` : ''}
             </div>
             <span class="card-cost${isDiscounted ? ' discounted' : ''}" title="${isDiscounted ? `原價 ${card.cost}，聯防減費為 ${effectiveCost}` : ''}">${effectiveCost}</span>
           </div>

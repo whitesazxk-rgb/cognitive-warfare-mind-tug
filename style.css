@@ -2356,7 +2356,289 @@ body {
   box-shadow: 0 0 10px #28e5b4;
 }
 
+/* 明星三缺一候選人舞台 */
+.star-stage-section {
+  background: rgba(16, 14, 24, 0.78);
+  border: 1.5px solid var(--border-paper);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.star-stage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.star-target-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.star-tab-btn {
+  background: #212529;
+  color: var(--paper-muted);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.star-tab-btn.active {
+  background: rgba(244, 189, 60, 0.2);
+  color: var(--amber-ink);
+  border-color: var(--amber-ink);
+}
+
+.star-stage-body {
+  display: grid;
+  grid-template-columns: 245px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.star-preview-panel {
+  background: #12151a;
+  border: 1.5px solid var(--border-paper);
+  border-radius: 9px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.star-preview-img {
+  width: 145px;
+  height: 155px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.75));
+}
+
+.star-preview-name {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: var(--paper-cream);
+}
+
+.star-preview-desc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.star-upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.star-badge-only-label {
+  font-size: 12px;
+  color: var(--paper-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.star-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.star-preset-card {
+  background: #1b2220;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.star-preset-card:hover {
+  border-color: var(--paper-muted);
+  transform: translateY(-2px);
+}
+
+.star-preset-card.selected {
+  border-color: var(--amber-ink);
+  background: rgba(244, 189, 60, 0.16);
+  box-shadow: 0 0 12px rgba(244, 189, 60, 0.35);
+}
+
+.star-preset-card img {
+  width: 72px;
+  height: 76px;
+  object-fit: contain;
+}
+
+.star-preset-name {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--paper-cream);
+}
+
+.star-preset-side {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.star-preset-side.defender { background: var(--def-soft); color: var(--def-ink); }
+.star-preset-side.manipulator { background: var(--atk-soft); color: var(--atk-ink); }
+
+/* 四大憲政機關設定與戰情列 */
+.inst-custom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.inst-cfg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #181f1d;
+  border: 1px solid var(--border-paper);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+
+.inst-cfg-item label {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--paper-cream);
+}
+
+.institutions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 8px;
+}
+
+.inst-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(13px, 0.88vw, 16px);
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(18, 22, 20, 0.9);
+  border: 1.5px solid var(--border-paper);
+  color: var(--paper-cream);
+  cursor: help;
+}
+
+.inst-pill.owner-defender {
+  border-color: var(--def-ink);
+  background: rgba(40, 229, 180, 0.14);
+  color: #a9ffea;
+}
+
+.inst-pill.owner-manipulator {
+  border-color: var(--atk-ink);
+  background: rgba(255, 71, 126, 0.16);
+  color: #ffc2d4;
+}
+
+/* 候選人代表頭像圓形徽章與雙邊髒汙條 */
+.opp-name-with-badge,
+.self-badge-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-circle-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--amber-ink);
+  background: #111;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.avatar-circle-badge.small {
+  width: 30px;
+  height: 30px;
+}
+
+.dirt-meter-mini {
+  background: rgba(14, 12, 16, 0.85);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-bottom: 6px;
+  cursor: help;
+}
+
+.dirt-meter-mini.self-dirt {
+  margin-bottom: 0;
+}
+
+.dirt-top {
+  font-size: clamp(12px, 0.8vw, 15px);
+  font-weight: 800;
+  color: #e9d5ff;
+  margin-bottom: 3px;
+}
+
+.dirt-bar-bg {
+  height: 7px;
+  background: #0d0a10;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.dirt-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #f43f5e);
+  transition: width 0.35s ease;
+}
+
+/* 機關特權卡尊榮框與髒汙警告 */
+.hand-card.is-institution {
+  border-color: #c084fc;
+  background: linear-gradient(180deg, #271b38, #191224);
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.45), 0 10px 22px rgba(0, 0, 0, 0.8);
+}
+
+.card-dirt-tag {
+  font-size: 11px;
+  font-weight: 900;
+  color: #f3e8ff;
+  background: rgba(147, 51, 234, 0.7);
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 4px;
+}
+
 @media (max-width: 1220px) {
+  .star-stage-body { grid-template-columns: 1fr; }
+  .star-preset-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+  .inst-custom-grid { grid-template-columns: 1fr; }
   .online-cards-grid { grid-template-columns: 1fr; }
   .top-hud { grid-template-columns: 1fr; }
   .opponent-stage { grid-template-columns: 1fr; margin-bottom: 8px; }

@@ -47,6 +47,10 @@
       const hasStage2 = engine.track.some((t) => t.stage >= 2);
       if (stage1Count === 0 && isLastTurn) return -25;
       score = 9 + stage1Count * 8 + (hasStage2 ? 6 : 0);
+    } else if (card.id === 'IM_LEG') {
+      score = 17 + (engine.polarization >= 50 ? 5 : 2);
+    } else if (card.id === 'IM_PRE') {
+      score = isLastTurn ? 6 : 19 + (engine.trust >= 70 ? 6 : 2);
     } else if (card.id === 'M08') {
       const office = engine.getVoter('office');
       const youth = engine.getVoter('youth');
@@ -114,6 +118,16 @@
         const baseGain = voter.shield ? 3 : effectiveStanceShift(voter, -1) * w * 6;
         const comebackBonus = isBehind ? effectiveStanceShift(voter, -1) * w * 6 + 9 : 0;
         score = 10 + baseGain + comebackBonus + (voter.fog < 3 ? 3 : 0);
+      } else if (card.id === 'M24') {
+        const rawPen = voter.id === 'elder' || voter.id === 'grassroots' ? -2 : -1;
+        score = 8 + (voter.shield ? 6 : effectiveStanceShift(voter, rawPen) * w * 6.5);
+      } else if (card.id === 'M25') {
+        score = 10 + (voter.shield ? 5 : effectiveStanceShift(voter, -2) * w * 6.5) + (engine.polarization >= 50 ? 4 : 1);
+      } else if (card.id === 'IM_EXE') {
+        const shiftVal = voter.shield ? 7 : effectiveStanceShift(voter, -2) * w * 6.5;
+        score = 12 + shiftVal + (isLastTurn ? 0 : 9);
+      } else if (card.id === 'IM_LOC') {
+        score = 11 + (voter.shield ? 6 : effectiveStanceShift(voter, -2) * w * 6.5);
       } else if (card.id === 'M07') {
         if (voter.apathy >= 3 && voter.stance > 1) return -40;
         let val = 6;
@@ -142,12 +156,15 @@
         const boostedStage2 = engine.turnState && engine.turnState.nextTrackInstantStage2;
         const entryStage = turn >= 6 || boostedStage2 ? 2 : (card.startStage || 1);
         let expectedShift = 2;
-        if (card.id === 'M01' || card.id === 'M09' || card.id === 'M20') expectedShift = 3;
+        if (card.id === 'M01' || card.id === 'M09' || card.id === 'M20' || card.id === 'M26') expectedShift = 3;
+        if (card.id === 'M23') expectedShift = 1;
         if (card.id === 'M02' && voter.id === 'elder') expectedShift = 3;
 
         const immediateVal =
           card.id === 'M05'
             ? (voter.shield ? 8 : effectiveStanceShift(voter, -1) * w * 6)
+            : card.id === 'M23'
+            ? (voter.shield ? 9 : effectiveStanceShift(voter, -2) * w * 6.8)
             : card.id === 'M01' && !isLastTurn
             ? 3
             : 0;
@@ -165,12 +182,17 @@
       }
     }
 
-    // 連鎖獎勵估算
+    // 連鎖獎勵估算與自身髒汙風險控制
     if (comboLv >= 1 && card.isHypnosis && (tags.includes('fog') || tags.includes('hypnosis'))) {
       score += 5;
     }
     if (comboLv >= 1 && engine.polarization >= 55 && card.tags && card.tags.includes('polarize')) {
       score += 5;
+    }
+    if (card.dirtGain && engine.dirt) {
+      const curDirt = engine.dirt.manipulator || 0;
+      if (curDirt + card.dirtGain >= 75) score -= 11;
+      else if (curDirt >= 50) score -= 4;
     }
 
     if (profile && profile.preferredIds && profile.preferredIds.includes(card.id)) {
@@ -192,7 +214,8 @@
     let trustDmg = 0;
     if (item.card.id === 'M01') { dmg = 3; trustDmg = 8; }
     else if (item.card.id === 'M09') { dmg = 3; trustDmg = 10; }
-    else if (item.card.id === 'M20') { dmg = 3; trustDmg = 12; }
+    else if (item.card.id === 'M20' || item.card.id === 'M26') { dmg = 3; trustDmg = 12; }
+    else if (item.card.id === 'M23') { dmg = 2; trustDmg = 8; }
     else if (item.card.id === 'M05') { dmg = 2; trustDmg = 6; }
     else if (item.card.id === 'M02' && voter.id === 'elder') { dmg = 3; }
 
@@ -304,6 +327,27 @@
       const totalApathy = engine.voters.reduce((a, v) => a + (v.apathy > 0 ? 1 : 0), 0);
       const polarHeal = engine.polarization >= 50 ? 14 : 6;
       score = 8 + totalFog * 4 + totalApathy * 4.5 + polarHeal;
+    } else if (card.id === 'D24') {
+      const oppDirty = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+      if (oppDirty >= 35) {
+        score = isLastTurn ? 14 : 28;
+      } else {
+        score = 10 + engine.voters.filter((v) => v.fog > 0).length * 3;
+      }
+    } else if (card.id === 'D26') {
+      const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      score = (myDirt >= 25 ? 24 : 11) + (engine.trust < 75 ? 6 : 2) + (engine.polarization >= 45 ? 4 : 0);
+    } else if (card.id === 'ID_LEG') {
+      const unshielded = engine.voters.filter((v) => !v.shield).length;
+      score = 14 + Math.min(2, unshielded) * 7 + (engine.trust < 75 ? 6 : 2);
+    } else if (card.id === 'ID_EXE') {
+      const disinfoCount = engine.track.filter((t) => t.card.isDisinfo && !t.card.isLure).length;
+      const coercedCount = engine.voters.filter((v) => v.coerced).length;
+      score = 12 + disinfoCount * 14 + coercedCount * 18;
+    } else if (card.id === 'ID_PRE') {
+      const low2 = engine.voters.slice().sort((a, b) => a.stance - b.stance).slice(0, 2);
+      const swing = low2.reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
+      score = 14 + swing * 7 + (engine.polarization >= 45 ? 10 : 4);
     } else {
       const voter = engine.getVoter(targetId);
       if (!voter) return -100;
@@ -348,6 +392,16 @@
         const rawGain = hasComboTag ? 2 : 1;
         const swing = effectiveStanceShift(voter, rawGain) * w;
         score = 9 + swing * 7 + (voter.apathy > 0 ? 4 : 0) + (hasComboTag ? 8 : 0);
+      } else if (card.id === 'D23') {
+        const oppDirty = engine.dirt && engine.dirt.manipulator >= 40;
+        const gain = oppDirty ? 3 : 2;
+        score = 10 + effectiveStanceShift(voter, gain) * w * 7 + voter.fog * 3 + (oppDirty ? 6 : 0);
+      } else if (card.id === 'D25') {
+        const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+        if (myDirt + 20 >= 70) score = -12;
+        else score = 7 + effectiveStanceShift(voter, 2) * w * 6.2;
+      } else if (card.id === 'ID_LOC') {
+        score = 13 + effectiveStanceShift(voter, 2) * w * 7 + (voter.apathy > 0 ? 4 : 0);
       }
     }
 

@@ -12,47 +12,47 @@
     <div class="modal-box setup-modal-box">
       <div class="setup-versus-banner">
         <div class="versus-char atk">
-          <img src="assets/cutout-shadow-1.png" alt="黑影造謠操盤手" />
+          <img id="banner-atk-img" src="assets/cutout-shadow-1.png" alt="抹黑選戰候選人" />
           <div class="versus-meta">
-            <span class="versus-tag">操弄方對家</span>
-            <strong>黑影操盤手（隨機 2 款）</strong>
-            <small>筆電暗網・假帳號網軍・債務把柄</small>
+            <span class="versus-tag">負面抹黑候選人</span>
+            <strong>抹黑選戰候選人</strong>
+            <small>空頭支票兩萬・人身攻擊・把柄查水表</small>
           </div>
         </div>
         <div class="versus-emblem">VS</div>
         <div class="versus-char def">
-          <img src="assets/cutout-politician-1.png" alt="公民政治家" />
+          <img id="banner-def-img" src="assets/cutout-politician-1.png" alt="陽光政見候選人" />
           <div class="versus-meta">
-            <span class="versus-tag">防禦方對家</span>
-            <strong>公民政治家（隨機 2 款）</strong>
-            <small>SIFT溯源・預防接種・吹哨保護</small>
+            <span class="versus-tag">正面陽光候選人</span>
+            <strong>陽光政見候選人</strong>
+            <small>拆穿假紅包・反賄選檢舉・乾淨選風</small>
           </div>
         </div>
       </div>
 
-      <h1>心智拉鋸：202X 台灣縣市選民光譜戰</h1>
+      <h1>心智拉鋸：202X 台灣縣市候選人對決</h1>
       <p class="subtitle">
-        坐在深酒紅牌桌前，隔桌對峙正在看筆電的 2.5D 立體黑影人或政治家！監控牌桌正上方的「1 ➔ 2 ➔ 3 謠言擴散軌」，並打出底部手牌拉動城市裡的選民棋子——觀察他們的即時反應與輿論對話！
+        兩位政治候選人的高壓選戰對決！一方使出空頭支票賄選、人身攻擊與機關施壓，另一方以預算查核、檢舉反賄與陽光政見迎戰；同時管理「社會信任」、「社會撕裂度」與雙方「選風髒汙值」，即時看著市民在微縮城市裡對話、吵架或衝向造勢廣場！
       </p>
 
       <div class="setup-section">
         <span class="setup-label">1. 選擇遊玩模式</span>
         <div class="mode-grid" id="mode-options">
           <button type="button" class="option-btn selected" data-mode="1p-def">
-            <div class="opt-title">單人：扮演透明防禦方</div>
-            <div class="opt-desc">對家坐著黑影造謠者！攔截 1→2→3 擴散謠言、貼護盾並拉回選民。</div>
+            <div class="opt-title">單人：扮演陽光政見候選人</div>
+            <div class="opt-desc">迎戰抹黑候選人！拆穿普發兩萬假紅包、檢舉賄選並爭取選民信任。</div>
           </button>
           <button type="button" class="option-btn" data-mode="1p-atk">
-            <div class="opt-title">單人：扮演認知操弄方</div>
-            <div class="opt-desc">對家坐著公民政治家！埋伏暗牌推進 1→2→3 引爆、製造低信任反對聲浪。</div>
+            <div class="opt-title">單人：扮演抹黑選戰候選人</div>
+            <div class="opt-desc">迎戰陽光候選人！操作空頭支票、人身攻擊與機關施壓，但小心髒汙值反噬！</div>
           </button>
           <button type="button" class="option-btn" data-mode="2p">
             <div class="opt-title">雙人同機熱座對戰（1v1）</div>
-            <div class="opt-desc">兩人輪流坐上主視角牌桌操作，內建換手防偷看遮罩。</div>
+            <div class="opt-desc">兩位候選人輪流坐上主桌操作，內建換手防偷看遮罩。</div>
           </button>
           <button type="button" class="option-btn" data-mode="online">
             <div class="opt-title">🌐 網路連線對戰（快速配對／房號）</div>
-            <div class="opt-desc">公開隨機配對線上玩家，或建立 6 碼房號／專屬連結邀請好友即時對決！</div>
+            <div class="opt-desc">公開隨機配對或開 6 碼房號與好友對戰，雙方還能看到彼此上傳的明星造型！</div>
           </button>
         </div>
       </div>
@@ -162,6 +162,76 @@
         </select>
       </div>
 
+      <!-- 明星三缺一風候選人舞台 -->
+      <div class="setup-section star-stage-section" id="star-stage-section">
+        <div class="star-stage-head">
+          <span class="setup-label" style="margin:0;">5. 🌟 明星舞台：選擇候選人形象或上傳照片生成（仿明星三缺一）</span>
+          <div class="star-target-tabs">
+            <button type="button" class="star-tab-btn active" id="star-tab-self">設定我方形象</button>
+            <button type="button" class="star-tab-btn" id="star-tab-opp">設定對手形象（單人／熱座）</button>
+          </div>
+        </div>
+        <div class="star-stage-body">
+          <div class="star-preview-panel">
+            <img id="star-preview-img" class="star-preview-img" src="assets/cutout-politician-1.png" alt="候選人預覽" />
+            <div class="star-preview-name" id="star-preview-name">暖男市長阿明</div>
+            <div class="star-preview-desc" id="star-preview-desc">陽光政見・高人氣親民派</div>
+            <div class="star-upload-actions">
+              <input type="file" id="photo-upload-input" accept="image/*" class="hidden" />
+              <button type="button" class="btn-secondary" id="upload-photo-btn">📷 上傳照片生成明星臉</button>
+              <button type="button" class="btn-secondary hidden" id="clear-photo-btn">還原預設明星</button>
+            </div>
+            <label class="star-badge-only-label">
+              <input type="checkbox" id="badge-only-check" /> 僅在原本人物旁顯示代表圓頭像（不套版 Q 版身軀）
+            </label>
+          </div>
+          <div class="star-preset-grid" id="star-preset-grid"></div>
+        </div>
+      </div>
+
+      <!-- 四大憲政機關控制權設定 -->
+      <div class="setup-section inst-setup-section" id="inst-setup-section">
+        <span class="setup-label">6. 🏛️ 四大憲政機關控制權（掌握機關將獲得專屬特權手牌）</span>
+        <select id="inst-mode-select" class="city-select">
+          <option value="random">🎲 隨機公平分配（雙方各掌 2 個機關）</option>
+          <option value="custom">⚙️ 手動自訂四大機關歸屬（立法院／行政院／地方政府／總統府）</option>
+        </select>
+        <div class="inst-custom-grid hidden" id="inst-custom-grid">
+          <div class="inst-cfg-item">
+            <label for="inst-legislative">🏛️ 立法院</label>
+            <select id="inst-legislative" class="lobby-select">
+              <option value="defender">☀️ 陽光政見候選人</option>
+              <option value="manipulator">🎭 抹黑選戰候選人</option>
+              <option value="neutral">⚖️ 中立無特權</option>
+            </select>
+          </div>
+          <div class="inst-cfg-item">
+            <label for="inst-executive">🏢 行政院</label>
+            <select id="inst-executive" class="lobby-select">
+              <option value="defender">☀️ 陽光政見候選人</option>
+              <option value="manipulator">🎭 抹黑選戰候選人</option>
+              <option value="neutral">⚖️ 中立無特權</option>
+            </select>
+          </div>
+          <div class="inst-cfg-item">
+            <label for="inst-local">🏙️ 地方政府</label>
+            <select id="inst-local" class="lobby-select">
+              <option value="manipulator">🎭 抹黑選戰候選人</option>
+              <option value="defender">☀️ 陽光政見候選人</option>
+              <option value="neutral">⚖️ 中立無特權</option>
+            </select>
+          </div>
+          <div class="inst-cfg-item">
+            <label for="inst-presidential">🇹🇼 總統府</label>
+            <select id="inst-presidential" class="lobby-select">
+              <option value="manipulator">🎭 抹黑選戰候選人</option>
+              <option value="defender">☀️ 陽光政見候選人</option>
+              <option value="neutral">⚖️ 中立無特權</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap;">
         <button type="button" class="btn-secondary" id="open-rules-from-setup">查看完整規則與狀態說明</button>
         <button type="button" class="btn-primary" id="start-game-btn">坐上牌桌・開始選戰</button>
@@ -196,6 +266,8 @@
         </li>
         <li><strong>社會撕裂度（0～100，開局 25）與城市 NPC 互動</strong>：城市內有 5 顆核心選民棋子與 12 位迷你市民自由走動對話；<strong>&gt;= 45</strong> 時紅藍 NPC 會當街面對面吵架；<strong>&gt;= 75</strong> 觸發【🔥 社會大撕裂】（理性派 +1 冷感、操弄方抽 1 牌）；降至 <strong>&lt;= 25</strong> 觸發【🌈 公民大和解】（信任 +8、全場清 1 層霧氣）。</li>
         <li><strong>催眠混亂、廣場造勢與 12 大卡牌連鎖</strong>：帶催眠效果的卡會使選民出現 🌀 暈眩搖擺；打出【造勢卡】時候選人會在中央廣場開麥舞台造勢吸引市民圍觀；同回合依標籤連出多張卡將發動專屬「CHAIN」連鎖大招！第 2、3、5、7 回合還會隨機抽出突發新聞頭條改變戰局。</li>
+        <li><strong>雙候選人對決、選風髒汙值（0～100）與賄選反噬</strong>：使用<strong>空頭支票（普發兩萬無財源）</strong>、走路工買票、惡意人身攻擊或濫權法案會累積自身髒汙值；髒汙 <strong>&gt;= 50</strong> 每回合拖累信任 -6、撕裂 +6；髒汙 <strong>&gt;= 75</strong> 將引發選民公憤反噬倒戈！若空頭支票遭對手查核拆穿，會立刻觸發【支票跳票大反噬】。</li>
+        <li><strong>四大憲政機關掌控權</strong>：開局分配的立法院、行政院、地方政府、總統府會將專屬特權牌洗入掌控方牌庫（例如強推爭議法案／查水表 vs 立法保護社會／檢調逮捕造謠者／透明市政巡迴／元首團結演說）。</li>
         <li><strong>信任存摺（0～100，開局 55）</strong>：<strong>&gt;= 75</strong> 時 `D05`/`D10` 額外 +1 立場；<strong>&lt; 30</strong> 時 `D03` 僅回 +1 信任且 `D06` 僅能拉動 1 個群體。</li>
       </ul>
       <div style="text-align: right; margin-top: 16px;">
@@ -285,31 +357,45 @@
             <span class="trust-mark trust-mark-75" title="大撕裂線：75"></span>
           </div>
         </div>
-        <button type="button" class="btn-secondary" id="sfx-toggle-btn" title="開啟／靜音合成音效">🔊</button>
+        <button type="button" class="btn-secondary" id="bgm-toggle-btn" title="開啟／關閉台灣選舉戰歌">🎵 戰歌</button>
+        <button type="button" class="btn-secondary" id="bgm-next-btn" title="切換下一首選舉戰歌">⏭️</button>
+        <button type="button" class="btn-secondary" id="sfx-toggle-btn" title="開啟／靜音全部音效">🔊</button>
         <button type="button" class="btn-secondary" id="rules-btn">規則</button>
         <button type="button" class="btn-secondary" id="restart-btn">新局</button>
       </div>
     </header>
 
+    <div class="institutions-bar" id="institutions-bar"></div>
     <div id="event-banner" class="event-banner hidden"></div>
 
     <!-- 第一人稱對坐牌桌舞台 -->
     <main class="tabletop-arena">
       <!-- 對家 2.5D 去背動態角色舞台（牌桌正對面） -->
       <section class="opponent-stage" id="opponent-seat">
-        <!-- 左翼：對家資訊與手牌背面 -->
+        <!-- 左翼：對家資訊、頭像徽章、髒汙值與手牌背面 -->
         <div class="opp-side-card opp-info-card">
           <div class="opp-title-row">
-            <strong id="opp-name">黑影頻率師</strong>
+            <div class="opp-name-with-badge">
+              <img id="opp-badge-avatar" class="avatar-circle-badge" src="assets/cutout-shadow-1.png" alt="對家代表頭像" />
+              <strong id="opp-name">抹黑選戰候選人</strong>
+            </div>
             <span class="opp-ap-pill" id="opp-ap-pill">AP 4/4</span>
           </div>
-          <div class="opp-role-tag" id="opp-role-tag">造謠對家・看筆電遠端操作</div>
+          <div class="opp-role-tag" id="opp-role-tag">選戰對手・遠端操盤中</div>
           <div class="opp-mood-row">
             <span class="opp-mood-badge idle" id="opp-mood-badge">👀 觀察局勢</span>
             <span class="combo-standee hidden" id="combo-counter-card">CHAIN x1</span>
           </div>
+          <div class="dirt-meter-mini" id="opp-dirt-meter">
+            <div class="dirt-top">
+              <span id="opp-dirt-pill">💩 對手髒汙值：0 / 100</span>
+            </div>
+            <div class="dirt-bar-bg">
+              <div class="dirt-bar-fill" id="opp-dirt-fill" style="width: 0%;"></div>
+            </div>
+          </div>
           <div class="opp-hand-row">
-            <span class="opp-hand-label">對家手牌</span>
+            <span class="opp-hand-label">對手手牌</span>
             <div class="opp-hand-backs" id="opp-hand-backs"></div>
           </div>
         </div>
@@ -404,7 +490,18 @@
                 <button type="button" class="wing-tab-btn active" id="tab-log-btn">📻 戰情電報</button>
                 <button type="button" class="wing-tab-btn hidden" id="tab-chat-btn">💬 對桌聊天 <span class="unread-badge hidden" id="chat-unread-badge">0</span></button>
               </div>
-              <span class="wing-sub" id="self-role-tag">我方主視角</span>
+              <div class="self-badge-wrap">
+                <img id="self-badge-avatar" class="avatar-circle-badge small" src="assets/cutout-politician-1.png" alt="我方代表頭像" />
+                <span class="wing-sub" id="self-role-tag">我方主視角</span>
+              </div>
+            </div>
+            <div class="dirt-meter-mini self-dirt" id="self-dirt-meter">
+              <div class="dirt-top">
+                <span id="self-dirt-pill">💩 我方髒汙值：0 / 100（&gt;=50 拖累信任、&gt;=75 選民反彈）</span>
+              </div>
+              <div class="dirt-bar-bg">
+                <div class="dirt-bar-fill" id="self-dirt-fill" style="width: 0%;"></div>
+              </div>
             </div>
             <div class="self-speech-box" id="self-speech">「把所有線索攤在桌面上，準備接招。」</div>
             <div class="log-list" id="log-list"></div>
@@ -450,6 +547,7 @@
   <script src="engine/ai.js" defer></script>
   <script src="audio/sfx.js" defer></script>
   <script src="sim/citySim.js" defer></script>
+  <script src="avatar/starMaker.js" defer></script>
   <script src="net/onlineClient.js" defer></script>
   <script src="app.js" defer></script>
 </body>

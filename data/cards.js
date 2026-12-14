@@ -367,6 +367,72 @@
       tags: ['hypnosis', 'coercion'],
       clueText: '',
       description: '目標 -1 立場並 +1 霧氣；若目前我方總票數落後，再額外 -1 立場並抽 1 張牌！'
+    },
+    {
+      id: 'M23',
+      code: '賄選-空頭支票',
+      side: 'manipulator',
+      name: '空頭支票：普發兩萬大紅包',
+      cost: 2,
+      targetType: 'voter',
+      goesToTrack: true,
+      startStage: 2,
+      isLure: false,
+      isDisinfo: true,
+      isFakeBribe: true,
+      isHypnosis: true,
+      dirtGain: 18,
+      tags: ['bribe', 'hypnosis', 'rumor'],
+      clueText: '候選人高喊「當選立刻普發兩萬現金」，卻完全拿不出預算財源與法定編列方式。',
+      description: '【賄選混淆】立即目標 -2 立場、自身髒汙 +18 並留空頭支票於第2格！下回引爆再 -1 立場；若被查核拆穿將觸發【支票跳票大反噬】！'
+    },
+    {
+      id: 'M24',
+      code: '賄選-買票綁樁',
+      side: 'manipulator',
+      name: '走路工與幽靈餐會綁樁',
+      cost: 1,
+      targetType: 'voter',
+      goesToTrack: false,
+      isLure: false,
+      isDisinfo: true,
+      dirtGain: 14,
+      tags: ['bribe', 'coercion'],
+      clueText: '',
+      description: '【暗中賄選】免費伴手禮與動員餐會！目標 -1 立場（對長輩或基層再額外 -1），自身髒汙 +14。'
+    },
+    {
+      id: 'M25',
+      code: '抹黑-人身攻擊',
+      side: 'manipulator',
+      name: '惡意人身攻擊與私德抹黑',
+      cost: 1,
+      targetType: 'voter',
+      goesToTrack: false,
+      isLure: false,
+      isDisinfo: true,
+      isHypnosis: true,
+      dirtGain: 22,
+      tags: ['attack', 'polarize', 'hypnosis'],
+      clueText: '',
+      description: '【人身攻擊】針對對手外貌與家人低俗開罵！目標 -2 立場、撕裂 +16，自身髒汙 +22。'
+    },
+    {
+      id: 'M26',
+      code: '抹黑-合成醜照',
+      side: 'manipulator',
+      name: '合成醜照人格毀滅戰',
+      cost: 2,
+      targetType: 'voter',
+      goesToTrack: true,
+      startStage: 2,
+      isLure: false,
+      isDisinfo: true,
+      isHypnosis: true,
+      dirtGain: 25,
+      tags: ['attack', 'rumor', 'hypnosis'],
+      clueText: '來路不明的 AI 變造醜化照與私生活影射圖卡在社群瘋傳。',
+      description: '【人身攻擊】惡毒深偽醜照直入第2格！自身髒汙 +25；引爆時目標 -3 立場、信任 -10、撕裂 +18。'
     }
   ];
 
@@ -594,33 +660,227 @@
       isRally: true,
       tags: ['rally', 'policy'],
       description: '廣場與街頭雙線造勢：目標 +1 立場並減 1 層冷感（本回合若曾打出查核或修復卡，再 +1 立場並抽 1 牌）。'
+    },
+    {
+      id: 'D23',
+      code: '反賄-拆穿支票',
+      side: 'defender',
+      name: '公開預算試算拆穿假紅包',
+      cost: 1,
+      targetType: 'voter',
+      tags: ['factcheck', 'policy'],
+      description: '攤開市庫財政試算拆穿「發兩萬假紅包」！清目標 1 霧氣並 +2 立場（若對手髒汙 >= 40 再 +1 立場、信任 +6）。'
+    },
+    {
+      id: 'D24',
+      code: '反賄-檢舉專線',
+      side: 'defender',
+      name: '反賄選檢舉獎金專線',
+      cost: 1,
+      targetType: 'none',
+      tags: ['counter', 'repair'],
+      description: '啟動檢舉賄選熱線！若對手髒汙 >= 35，直接查獲買票使對手下回合 -1 AP、信任 +8、撕裂 -10；否則全場清 1 霧氣並抽 1 牌。'
+    },
+    {
+      id: 'D25',
+      code: '反擊-揭黑歷史',
+      side: 'defender',
+      name: '怒嗆黑歷史：以暴制暴反擊',
+      cost: 1,
+      targetType: 'voter',
+      dirtGain: 20,
+      tags: ['attack', 'counter'],
+      description: '【人身反嗆】直接開挖對手醜聞反擊！目標 +2 立場、對手髒汙 +10，但我方自身髒汙 +20、撕裂 +12。'
+    },
+    {
+      id: 'D26',
+      code: '陽光-清白宣言',
+      side: 'defender',
+      name: '乾淨選風清白宣言',
+      cost: 1,
+      targetType: 'none',
+      tags: ['repair', 'policy'],
+      description: '公開財產申報與競選經費明細！我方自身髒汙 -22、社會信任 +8、社會撕裂度 -10。'
     }
   ];
+
+  const INSTITUTIONS = [
+    {
+      id: 'legislative',
+      name: '立法院',
+      icon: '🏛️',
+      desc: '掌握中央立法權：抹黑方解鎖強推爭議法案；陽光方解鎖立法保護社會。',
+      manipulatorCardId: 'IM_LEG',
+      defenderCardId: 'ID_LEG'
+    },
+    {
+      id: 'executive',
+      name: '行政院',
+      icon: '🏢',
+      desc: '掌握行政與檢調執法權：抹黑方解鎖選擇性查水表；陽光方解鎖檢調逮捕造謠者。',
+      manipulatorCardId: 'IM_EXE',
+      defenderCardId: 'ID_EXE'
+    },
+    {
+      id: 'local',
+      name: '地方政府',
+      icon: '🏙️',
+      desc: '掌握地方行政與路權資源：抹黑方解鎖封鎖造勢場地；陽光方解鎖透明市政巡迴。',
+      manipulatorCardId: 'IM_LOC',
+      defenderCardId: 'ID_LOC'
+    },
+    {
+      id: 'presidential',
+      name: '總統府',
+      icon: '🇹🇼',
+      desc: '掌握最高元首發言高度：抹黑方解鎖單邊政治定調；陽光方解鎖國安團結演說。',
+      manipulatorCardId: 'IM_PRE',
+      defenderCardId: 'ID_PRE'
+    }
+  ];
+
+  const INSTITUTION_CARDS = {
+    IM_LEG: {
+      id: 'IM_LEG',
+      code: '立院特權',
+      side: 'manipulator',
+      name: '強推爭議法案打擊對手',
+      cost: 2,
+      targetType: 'none',
+      goesToTrack: false,
+      isDisinfo: true,
+      isInstitution: true,
+      institutionId: 'legislative',
+      dirtGain: 20,
+      tags: ['institution', 'polarize', 'coercion'],
+      clueText: '',
+      description: '【🏛️立法院掌控卡】挾多數強推毀憲賣台或針對對手之爭議法案！全場隨機 2 群各 -1 立場、信任 -8、撕裂 +18、自身髒汙 +20。'
+    },
+    IM_EXE: {
+      id: 'IM_EXE',
+      code: '政院特權',
+      side: 'manipulator',
+      name: '選擇性行政查水表',
+      cost: 2,
+      targetType: 'voter',
+      goesToTrack: false,
+      isDisinfo: true,
+      isInstitution: true,
+      institutionId: 'executive',
+      dirtGain: 18,
+      tags: ['institution', 'coercion'],
+      clueText: '',
+      description: '【🏢行政院掌控卡】濫用行政稽查對目標施壓！目標 -2 立場（無護盾再 +1 冷感）、自身髒汙 +18、對家下回合 -1 AP！'
+    },
+    IM_LOC: {
+      id: 'IM_LOC',
+      code: '市府特權',
+      side: 'manipulator',
+      name: '行政不中立封鎖場地',
+      cost: 1,
+      targetType: 'voter',
+      goesToTrack: false,
+      isDisinfo: true,
+      isInstitution: true,
+      institutionId: 'local',
+      isRally: true,
+      dirtGain: 14,
+      tags: ['institution', 'rally', 'polarize'],
+      clueText: '',
+      description: '【🏙️地方政府掌控卡】藉市政名義封殺對手場地並獨佔廣場造勢！目標 -2 立場、撕裂 +10、自身髒汙 +14。'
+    },
+    IM_PRE: {
+      id: 'IM_PRE',
+      code: '總統府特權',
+      side: 'manipulator',
+      name: '元首級單邊政治定調',
+      cost: 2,
+      targetType: 'none',
+      goesToTrack: false,
+      isDisinfo: true,
+      isInstitution: true,
+      institutionId: 'presidential',
+      isHypnosis: true,
+      dirtGain: 16,
+      tags: ['institution', 'hypnosis', 'polarize'],
+      clueText: '',
+      description: '【🇹🇼總統府掌控卡】全國轉播高喊「在野全數賣台/亂政」！全場 3 個群體 +1 霧氣並催眠、信任 -8、自身髒汙 +16。'
+    },
+    ID_LEG: {
+      id: 'ID_LEG',
+      code: '立院保護',
+      side: 'defender',
+      name: '立法通過社會保護與透明法案',
+      cost: 2,
+      targetType: 'none',
+      isInstitution: true,
+      institutionId: 'legislative',
+      tags: ['institution', 'shield', 'repair'],
+      description: '【🏛️立法院掌控卡】三讀通過反境外滲透與數位透明法！全場立場最低 2 群獲【清醒護盾】、撕裂 -14、信任 +10！'
+    },
+    ID_EXE: {
+      id: 'ID_EXE',
+      code: '政院執法',
+      side: 'defender',
+      name: '檢調收網：逮捕造謠主嫌',
+      cost: 2,
+      targetType: 'none',
+      isInstitution: true,
+      institutionId: 'executive',
+      tags: ['institution', 'factcheck', 'counter'],
+      description: '【🏢行政院掌控卡】檢警調跨區收網！一次拆除軸上最多 2 則造謠卡、解除全場把柄、對手髒汙 +12 且抽 1 牌！'
+    },
+    ID_LOC: {
+      id: 'ID_LOC',
+      code: '市政巡迴',
+      side: 'defender',
+      name: '透明市政成果廣場巡迴',
+      cost: 1,
+      targetType: 'voter',
+      isInstitution: true,
+      institutionId: 'local',
+      isRally: true,
+      tags: ['institution', 'rally', 'policy'],
+      description: '【🏙️地方政府掌控卡】現場展示政績亮點造勢！目標 +2 立場、減 1 層冷感、自身髒汙 -6 並信任 +4。'
+    },
+    ID_PRE: {
+      id: 'ID_PRE',
+      code: '元首團結',
+      side: 'defender',
+      name: '國安簡報與全國團結演說',
+      cost: 2,
+      targetType: 'none',
+      isInstitution: true,
+      institutionId: 'presidential',
+      tags: ['institution', 'repair', 'policy'],
+      description: '【🇹🇼總統府掌控卡】以國家團結格局定調！撕裂 -20、信任 +12、立場最低 2 群各 +1 立場並清全場 1 層霧氣！'
+    }
+  };
 
   const AI_PROFILES = [
     {
       id: 'collaborator',
-      name: '在地協力滲透流',
-      desc: '擅長境外把柄（ATK-17）、催眠洗版連擊、派系拔樁與誘餌陷阱。',
-      preferredIds: ['M10', 'M17', 'M15', 'M03', 'M11', 'M12', 'M21', 'M22']
+      name: '黑金賄選與把柄流（候選人）',
+      desc: '擅長普發兩萬空頭支票、走路工綁樁、辦證把柄與機關查水表。',
+      preferredIds: ['M23', 'M24', 'M10', 'M17', 'M15', 'M11', 'IM_EXE', 'IM_LEG']
     },
     {
       id: 'farm',
-      name: '商業內容農場流',
-      desc: '高頻投放深偽音檔、幽靈民調、七分真三分假與合縱棄保搶占風向。',
-      preferredIds: ['M20', 'M05', 'M14', 'M01', 'M21', 'M02', 'M06']
+      name: '深偽醜照人身攻擊流（候選人）',
+      desc: '猛攻私德抹黑與合成醜照，配合深偽音檔與幽靈民調搶風向。',
+      preferredIds: ['M25', 'M26', 'M20', 'M05', 'M14', 'M01', 'M21']
     },
     {
       id: 'pink',
-      name: '網軍撕裂兩極流',
-      desc: '主攻反串互咬出征、暗黑造勢與虛無棄權，製造街頭混亂與極度撕裂。',
-      preferredIds: ['M18', 'M19', 'M04', 'M16', 'M07', 'M08', 'M11']
+      name: '激憤造勢撕裂兩極流（候選人）',
+      desc: '反串互咬出征、暗黑造勢晚會與封鎖場地製造極度街頭衝突。',
+      preferredIds: ['M18', 'M19', 'M04', 'M16', 'M07', 'IM_LOC', 'M23']
     },
     {
       id: 'propaganda',
-      name: '全國化對抗外宣流',
-      desc: '主打全國意識形態對決、失敗主義恐嚇與認知突變全面收割。',
-      preferredIds: ['M13', 'M09', 'M20', 'M12', 'M06', 'M19', 'M22']
+      name: '權力定調與意識形態流（候選人）',
+      desc: '藉總統府/立法院強推法案與失敗主義恐嚇收割大局。',
+      preferredIds: ['IM_PRE', 'IM_LEG', 'M13', 'M09', 'M20', 'M12', 'M22']
     }
   ];
 
@@ -702,6 +962,8 @@
     VOTER_BLOCS,
     MANIPULATOR_CARDS,
     DEFENDER_CARDS,
+    INSTITUTIONS,
+    INSTITUTION_CARDS,
     AI_PROFILES,
     TURN_EVENTS,
     RANDOM_NEWS_EVENTS

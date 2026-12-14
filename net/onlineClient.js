@@ -237,37 +237,43 @@
       }
     }
 
-    hello(nickname) {
+    hello(nickname, avatar) {
       if (nickname !== undefined) this.nickname = nickname;
       return this.send('hello', {
         nickname: this.nickname,
-        token: this.token
+        token: this.token,
+        avatar: avatar || null
       });
     }
 
-    createRoom(nickname, hostSidePref, cityId) {
+    createRoom(nickname, hostSidePref, cityId, institutions, avatar) {
       if (nickname !== undefined) this.nickname = nickname;
       return this.send('create_room', {
         nickname: this.nickname,
         hostSidePref: hostSidePref || 'random',
-        cityId: cityId || 'random'
+        cityId: cityId || 'random',
+        institutions: institutions || 'random',
+        avatar: avatar || null
       });
     }
 
-    joinRoom(code, nickname) {
+    joinRoom(code, nickname, avatar) {
       if (nickname !== undefined) this.nickname = nickname;
       return this.send('join_room', {
         code: String(code || '').trim().toUpperCase(),
-        nickname: this.nickname
+        nickname: this.nickname,
+        avatar: avatar || null
       });
     }
 
-    quickMatch(nickname, sidePref, cityId) {
+    quickMatch(nickname, sidePref, cityId, institutions, avatar) {
       if (nickname !== undefined) this.nickname = nickname;
       return this.send('quick_match', {
         nickname: this.nickname,
         sidePref: sidePref || 'random',
-        cityId: cityId || 'random'
+        cityId: cityId || 'random',
+        institutions: institutions || 'random',
+        avatar: avatar || null
       });
     }
 
