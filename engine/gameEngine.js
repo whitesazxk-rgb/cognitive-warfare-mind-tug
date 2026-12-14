@@ -48,16 +48,42 @@
       return Object.assign({}, list[idx]);
     }
 
-    getTurnEvent(turn) {
-      const tpl = CardsData.TURN_EVENTS[turn];
+    formatEventText(tpl) {
       if (!tpl) return null;
       return {
+        id: tpl.id || null,
         title: tpl.title
           .replace(/\{city\}/g, this.city.name)
           .replace(/\{office\}/g, this.city.officeTitle),
         desc: tpl.desc
           .replace(/\{city\}/g, this.city.name)
           .replace(/\{office\}/g, this.city.officeTitle)
+      };
+    }
+
+    getTurnEvent(turn) {
+      if (this.activeTurnEvent && this.turn === turn) {
+        return this.activeTurnEvent;
+      }
+      const tpl = CardsData.TURN_EVENTS[turn];
+      return this.formatEventText(tpl);
+    }
+
+    _freshTurnState() {
+      return {
+        comboCount: 0,
+        playedTags: [],
+        nextTrackInstantStage2: false,
+        nextDefCostDiscount: 0,
+        coercionComboUsed: false,
+        reconcileComboUsed: false
+      };
+    }
+
+    _freshRoundState() {
+      return {
+        activeNewsId: null,
+        firstRallyUsed: { manipulator: false, defender: false }
       };
     }
 
@@ -71,9 +97,16 @@
       this.gameOver = false;
       this.winner = null;
       this.trust = 55;
+      this.polarization = 25;
       this.nextTrackUid = 1;
       this.logs = [];
       this.track = [];
+      this.usedNewsIds = [];
+      this.activeTurnEvent = null;
+      this.pendingBonusAp = { manipulator: 0, defender: 0 };
+      this.turnState = this._freshTurnState();
+      this.roundState = this._freshRoundState();
+      this.lastEvents = [];
 
       this.voters = CardsData.VOTER_BLOCS.map((v) => ({
         id: v.id,
@@ -115,9 +148,13 @@
 
     addLog(msg) {
       this.logs.unshift(`[R${this.turn}] ${msg}`);
-      if (this.logs.length > 60) {
+      if (this.logs.length > 70) {
         this.logs.pop();
       }
+    }
+
+    pushFxEvent(ev) {
+      this.lastEvents.push(Object.assign({ ts: Date.now() }, ev));
     }
 
     getVoter(voterId) {
@@ -126,6 +163,7 @@
 
     drawCards(side, count) {
       const p = this.players[side];
+      let drawn = 0;
       for (let i = 0; i < count; i++) {
         if (p.hand.length >= 7) break;
         if (p.deck.length === 0) {
@@ -134,14 +172,18 @@
           p.discard = [];
         }
         const card = p.deck.pop();
-        if (card) p.hand.push(card);
+        if (card) {
+          p.hand.push(card);
+          drawn++;
+        }
       }
+      return drawn;
     }
 
     drawToHand(side, targetSize) {
       const p = this.players[side];
       const need = Math.max(0, targetSize - p.hand.length);
-      this.drawCards(side, need);
+      return this.drawCards(side, need);
     }
 
     shiftStance(voter, delta, options) {
@@ -152,6 +194,13 @@
         voter.shield = false;
         this.trust = clamp(this.trust + 4, 0, 100);
         this.addLog(`【清醒護盾觸發】${voter.name} 識破了「${opts.sourceName || '假訊息'}」，護盾抵擋偏移且防禦方信任 +4！`);
+        this.pushFxEvent({
+          kind: 'shield_counter',
+          title: '🛡️ 清醒護盾反殺！',
+          detail: `${voter.name} 識破滲透，護盾擋下衝擊並回復信任 +4！`,
+          side: 'defender',
+          targetVoterId: voter.id
+        });
         return { blocked: true, actualDelta: 0 };
       }
 
@@ -168,6 +217,47 @@
     addApathy(voter, amount) {
       if (!voter || amount <= 0) return;
       voter.apathy = clamp(voter.apathy + amount, 0, 3);
+    }
+
+    adjustPolarization(delta, actorSide) {
+      if (!delta) return;
+      const prev = this.polarization;
+      this.polarization = clamp(this.polarization + delta, 0, 100);
+
+      if (prev < 75 && this.polarization >= 75) {
+        const rat = this.getVoter('rational');
+        this.addApathy(rat, 1);
+        this.drawCards('manipulator', 1);
+        this.addLog('【🔥 社會大撕裂！】撕裂度突破 75！中間理性派 +1 冷感棄權，操弄方趁亂抽 1 牌！');
+        this.pushFxEvent({
+          kind: 'polarization',
+          title: '🔥 社會大撕裂突破 75！',
+          detail: '街頭對立失控！理性派 +1 冷感棄權，操弄方抽 1 張牌！',
+          side: 'manipulator',
+          targetVoterId: 'rational'
+        });
+      } else if (prev > 25 && this.polarization <= 25) {
+        this.trust = clamp(this.trust + 8, 0, 100);
+        this.voters.forEach((v) => {
+          v.fog = Math.max(0, v.fog - 1);
+        });
+        this.addLog('【🌈 公民大和解！】撕裂度降至 25 以下！防禦方信任 +8，全場各清 1 層懷疑霧氣！');
+        this.pushFxEvent({
+          kind: 'awaken',
+          title: '🌈 公民大和解達成！',
+          detail: '城市對立平息！防禦方信任 +8、全場清除 1 層懷疑霧氣！',
+          side: 'defender',
+          targetVoterId: null
+        });
+      } else if (delta >= 12) {
+        this.pushFxEvent({
+          kind: 'polarization',
+          title: '💢 街頭對立劇烈升溫！',
+          detail: `社會撕裂度飆升至 ${this.polarization}/100，城市市民開始當街爭執！`,
+          side: actorSide || 'manipulator',
+          targetVoterId: null
+        });
+      }
     }
 
     calculateVotes() {
@@ -212,6 +302,13 @@
       if (!voter || !card) return;
 
       this.addLog(`【輿論引爆】「${card.name}」在 ${voter.name} 全面發酵！`);
+      this.pushFxEvent({
+        kind: 'explosion',
+        title: `💥 頭版引爆：${card.name}`,
+        detail: `${voter.name} 遭逢輿論衝擊！`,
+        side: 'manipulator',
+        targetVoterId: voter.id
+      });
 
       switch (card.id) {
         case 'M01': {
@@ -241,12 +338,23 @@
         }
         case 'M09': {
           const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) this.trust = clamp(this.trust - 10, 0, 100);
+          if (!res.blocked) {
+            this.trust = clamp(this.trust - 10, 0, 100);
+            this.adjustPolarization(12, 'manipulator');
+          }
           break;
         }
         case 'M11': {
           this.shiftStance(voter, -1, { canBeShielded: false, sourceName: card.name });
           this.addLog(`正常市民抱怨自然發酵，${voter.name} 立場微幅 -1。`);
+          break;
+        }
+        case 'M20': {
+          const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
+          if (!res.blocked) {
+            this.trust = clamp(this.trust - 10, 0, 100);
+            this.adjustPolarization(15, 'manipulator');
+          }
           break;
         }
         default:
@@ -271,11 +379,19 @@
       exploding.forEach((item) => this.resolveTrackCardExplosion(item));
     }
 
+    pickRandomNewsEvent() {
+      const pool = CardsData.RANDOM_NEWS_EVENTS || [];
+      const available = pool.filter((ev) => !this.usedNewsIds.includes(ev.id));
+      const source = available.length > 0 ? available : pool;
+      if (source.length === 0) return null;
+      const chosen = source[Math.floor(Math.random() * source.length)];
+      this.usedNewsIds.push(chosen.id);
+      return chosen;
+    }
+
     applyTurnStartEffects() {
-      const ev = this.getTurnEvent(this.turn);
-      if (ev) {
-        this.addLog(`【環境事件】${ev.title}`);
-      }
+      this.activeTurnEvent = null;
+      this.roundState = this._freshRoundState();
 
       this.advanceTrackAtTurnStart();
 
@@ -306,13 +422,79 @@
       }
 
       const baseAp = this.turn >= 6 ? 5 : 4;
-      this.players.manipulator.maxAp = baseAp + coercedBonusAp;
+      const manipBonus = this.pendingBonusAp.manipulator || 0;
+      const defBonus = this.pendingBonusAp.defender || 0;
+      this.pendingBonusAp = { manipulator: 0, defender: 0 };
+
+      this.players.manipulator.maxAp = baseAp + coercedBonusAp + manipBonus;
+      this.players.defender.maxAp = baseAp + defBonus;
+
+      if (CardsData.TURN_EVENTS[this.turn]) {
+        const fixedEv = this.formatEventText(CardsData.TURN_EVENTS[this.turn]);
+        this.activeTurnEvent = fixedEv;
+        if (fixedEv) {
+          this.addLog(`【環境事件】${fixedEv.title}`);
+          this.pushFxEvent({
+            kind: 'news',
+            title: fixedEv.title,
+            detail: fixedEv.desc,
+            side: 'neutral',
+            targetVoterId: null
+          });
+        }
+      } else if ([2, 3, 5, 7].includes(this.turn)) {
+        const rawNews = this.pickRandomNewsEvent();
+        if (rawNews) {
+          const news = this.formatEventText(rawNews);
+          this.activeTurnEvent = news;
+          this.roundState.activeNewsId = news.id;
+          this.addLog(`【${news.title}】${news.desc}`);
+          this.pushFxEvent({
+            kind: 'news',
+            title: news.title,
+            detail: news.desc,
+            side: 'neutral',
+            targetVoterId: null
+          });
+
+          if (news.id === 'viral_meme') {
+            this.adjustPolarization(12, 'neutral');
+            this.drawCards('manipulator', 1);
+            this.drawCards('defender', 1);
+          } else if (news.id === 'kol_backfire') {
+            const hiddenItem = this.track.find((t) => !t.revealed);
+            if (hiddenItem) {
+              hiddenItem.revealed = true;
+              this.addLog(`【網紅翻車線索】發酵軸上「${hiddenItem.card.name}」真實來源曝光！`);
+            }
+          } else if (news.id === 'anon_flood') {
+            const picked = shuffle(this.voters).slice(0, 2);
+            picked.forEach((v) => this.addFog(v, 1));
+            this.players.manipulator.maxAp += 1;
+          } else if (news.id === 'intl_factcheck') {
+            this.trust = clamp(this.trust + 8, 0, 100);
+            this.adjustPolarization(-10, 'defender');
+            const candidate = this.voters
+              .filter((v) => !v.shield)
+              .sort((a, b) => a.stance - b.stance)[0];
+            if (candidate) candidate.shield = true;
+          }
+        }
+      }
+
       this.players.manipulator.ap = this.players.manipulator.maxAp;
-      this.players.defender.maxAp = baseAp;
-      this.players.defender.ap = baseAp;
+      this.players.defender.ap = this.players.defender.maxAp;
 
       this.drawToHand('manipulator', 5);
       this.drawToHand('defender', 5);
+    }
+
+    getEffectiveCardCost(side, card) {
+      if (!card) return 0;
+      if (side === 'defender' && this.turnState.nextDefCostDiscount > 0) {
+        return Math.max(0, card.cost - this.turnState.nextDefCostDiscount);
+      }
+      return card.cost;
     }
 
     canPlayCard(side, handIndex, targetId) {
@@ -322,7 +504,8 @@
       const player = this.players[side];
       const card = player.hand[handIndex];
       if (!card) return { ok: false, reason: '找不到該張手牌' };
-      if (player.ap < card.cost) return { ok: false, reason: '行動點數不足' };
+      const effectiveCost = this.getEffectiveCardCost(side, card);
+      if (player.ap < effectiveCost) return { ok: false, reason: '行動點數不足' };
 
       if (card.targetType === 'voter') {
         if (!this.getVoter(targetId)) return { ok: false, reason: '請選擇一個目標選民群體' };
@@ -331,27 +514,207 @@
         if (!trackItem) return { ok: false, reason: '請選擇輿論發酵軸上的一張貼文' };
       }
 
-      return { ok: true };
+      return { ok: true, effectiveCost };
     }
 
     playCard(side, handIndex, targetId) {
       const check = this.canPlayCard(side, handIndex, targetId);
       if (!check.ok) return { ok: false, message: check.reason };
 
+      this.lastEvents = [];
       const player = this.players[side];
       const card = player.hand.splice(handIndex, 1)[0];
-      player.ap -= card.cost;
+      player.ap -= check.effectiveCost;
+      if (side === 'defender' && this.turnState.nextDefCostDiscount > 0) {
+        this.turnState.nextDefCostDiscount = 0;
+      }
       player.discard.push(card);
 
-      let outcomeMsg = '';
+      this.turnState.comboCount += 1;
 
+      const preHadFogOnTarget =
+        card.targetType === 'voter' && targetId ? (this.getVoter(targetId) || {}).fog > 0 : false;
+
+      let outcomeMsg = '';
       if (side === 'manipulator') {
         outcomeMsg = this.executeManipulatorCard(card, targetId);
       } else {
-        outcomeMsg = this.executeDefenderCard(card, targetId);
+        outcomeMsg = this.executeDefenderCard(card, targetId, preHadFogOnTarget);
       }
 
-      return { ok: true, message: outcomeMsg, card };
+      this.resolvePostPlayEffectsAndCombos(side, card, targetId, outcomeMsg, preHadFogOnTarget);
+
+      this.turnState.playedTags = this.turnState.playedTags.concat(card.tags || []);
+
+      return {
+        ok: true,
+        message: outcomeMsg,
+        card,
+        fxEvents: this.lastEvents.slice()
+      };
+    }
+
+    resolvePostPlayEffectsAndCombos(side, card, targetId, outcomeMsg, preHadFogOnTarget) {
+      const isSecretTrack = side === 'manipulator' && !!card.goesToTrack;
+
+      // 造勢舞台事件 + 新聞連鎖加成
+      if (card.isRally) {
+        let bonusMsg = '';
+        if (this.roundState.activeNewsId === 'debate_cross' && !this.roundState.firstRallyUsed[side]) {
+          this.roundState.firstRallyUsed[side] = true;
+          const vTarget = targetId
+            ? this.getVoter(targetId)
+            : this.voters.slice().sort((a, b) => (side === 'manipulator' ? b.stance - a.stance : a.stance - b.stance))[0];
+          if (vTarget) {
+            this.shiftStance(vTarget, side === 'manipulator' ? -1 : 1, { canBeShielded: false });
+            bonusMsg += `（辯論黃金交叉：${vTarget.name} 額外 ${side === 'manipulator' ? '-1' : '+1'} 立場！）`;
+          }
+        }
+        if (this.roundState.activeNewsId === 'plaza_fever') {
+          this.players[side].ap += 1;
+          this.adjustPolarization(side === 'manipulator' ? 10 : -10, side);
+          bonusMsg += '（廣場嘉年華：返還 +1 AP！）';
+        }
+
+        this.pushFxEvent({
+          kind: 'rally',
+          title: side === 'defender' ? '🎤 陽光公民大造勢！' : '🔥 激情街頭大造勢！',
+          detail: `${card.name} 號召群眾湧向${this.city.name}市政廣場！${bonusMsg}`,
+          side,
+          targetVoterId: targetId,
+          comboLevel: this.turnState.comboCount
+        });
+      }
+
+      // 催眠混亂視覺事件
+      if (card.isHypnosis) {
+        this.pushFxEvent({
+          kind: 'hypnosis',
+          title: '🌀 認知催眠波擴散！',
+          detail: isSecretTrack ? '社群演算法推送可疑消息，市民陷入混亂！' : `${card.name} 讓選民產生動搖與迷惘！`,
+          side: 'manipulator',
+          targetVoterId: targetId,
+          isSecretTrack
+        });
+      }
+
+      // 12 大雙邊卡牌連鎖（COMBO CHAIN）
+      const tags = this.turnState.playedTags;
+      const comboLv = this.turnState.comboCount;
+
+      if (side === 'manipulator') {
+        // 連鎖 1：催眠洗腦連擊
+        if (comboLv >= 2 && card.isHypnosis && (tags.includes('fog') || tags.includes('hypnosis'))) {
+          const v = targetId
+            ? this.getVoter(targetId)
+            : this.voters.slice().sort((a, b) => b.fog - a.fog)[0];
+          if (v) this.addFog(v, 1);
+          this.adjustPolarization(6, 'manipulator');
+          this.addLog(`【⚡ 連鎖：催眠洗腦連擊 x${comboLv}】演算法疊加回音室，${v ? v.name : '全場'} 額外 +1 霧氣、撕裂 +6！`);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: `⚡ CHAIN x${comboLv}｜催眠洗腦連擊！`,
+            detail: `${v ? v.name : '全場'} +1 懷疑霧氣、社會撕裂 +6！`,
+            side: 'manipulator',
+            targetVoterId: v ? v.id : null,
+            comboLevel: comboLv,
+            isSecretTrack
+          });
+        }
+
+        // 連鎖 3：高撕裂共振收割
+        if (comboLv >= 2 && this.polarization >= 55 && card.tags && card.tags.includes('polarize')) {
+          this.trust = clamp(this.trust - 4, 0, 100);
+          this.addLog(`【🔥 連鎖：撕裂共振收割 x${comboLv}】高對立氛圍加速信任崩跌 -4！`);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: `🔥 CHAIN x${comboLv}｜撕裂共振收割！`,
+            detail: '高對立環境引發連鎖不信任，防禦方信任 -4！',
+            side: 'manipulator',
+            targetVoterId: targetId,
+            comboLevel: comboLv
+          });
+        }
+
+        // 連鎖 6：把柄情報網
+        if (
+          !this.turnState.coercionComboUsed &&
+          this.voters.some((v) => v.coerced) &&
+          card.tags &&
+          (card.tags.includes('coercion') || card.tags.includes('fog')) &&
+          comboLv >= 2
+        ) {
+          this.turnState.coercionComboUsed = true;
+          const coercedVoter = this.voters.find((v) => v.coerced);
+          if (coercedVoter) {
+            this.shiftStance(coercedVoter, -1, { canBeShielded: false });
+            this.addLog(`【🕸️ 連鎖：把柄情報網 x${comboLv}】受脅迫節點 ${coercedVoter.name} 遭連環施壓，立場再 -1！`);
+            this.pushFxEvent({
+              kind: 'combo',
+              title: `🕸️ CHAIN x${comboLv}｜把柄情報網！`,
+              detail: `${coercedVoter.name} 遭連環牽制，立場額外 -1！`,
+              side: 'manipulator',
+              targetVoterId: coercedVoter.id,
+              comboLevel: comboLv
+            });
+          }
+        }
+      } else {
+        // 防禦方連鎖 8：護盾疫苗反殺
+        if (card.tags && card.tags.includes('shield') && (preHadFogOnTarget || tags.includes('factcheck'))) {
+          this.trust = clamp(this.trust + 4, 0, 100);
+          this.addLog(`【🛡️ 連鎖：疫苗免疫共振 x${comboLv}】先查後防雙重免疫，防禦方信任額外 +4！`);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: `🛡️ CHAIN x${comboLv}｜疫苗免疫共振！`,
+            detail: '識破套路後築起防線，信任額外 +4！',
+            side: 'defender',
+            targetVoterId: targetId,
+            comboLevel: comboLv
+          });
+        }
+
+        // 防禦方連鎖 9：公民和解共振
+        if (
+          !this.turnState.reconcileComboUsed &&
+          comboLv >= 2 &&
+          card.tags &&
+          (card.tags.includes('repair') || card.tags.includes('policy')) &&
+          (tags.includes('factcheck') || tags.includes('shield'))
+        ) {
+          this.turnState.reconcileComboUsed = true;
+          this.adjustPolarization(-8, 'defender');
+          let extraMsg = '撕裂度額外 -8';
+          if (this.trust >= 65) {
+            this.drawCards('defender', 1);
+            extraMsg += '、高信任抽 1 牌！';
+          }
+          this.addLog(`【🌈 連鎖：公民和解共振 x${comboLv}】查核與修補併行，${extraMsg}`);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: `🌈 CHAIN x${comboLv}｜公民和解共振！`,
+            detail: extraMsg,
+            side: 'defender',
+            targetVoterId: targetId,
+            comboLevel: comboLv
+          });
+        }
+
+        // 防禦方連鎖 11：陽光造勢狂潮
+        if (card.isRally && (this.trust >= 70 || tags.includes('factcheck') || tags.includes('repair'))) {
+          this.adjustPolarization(-6, 'defender');
+          const drawn = this.drawCards('defender', 1);
+          this.addLog(`【☀️ 連鎖：陽光造勢狂潮 x${comboLv}】現場民心匯聚，撕裂 -6${drawn ? ' 並抽 1 牌' : ''}！`);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: `☀️ CHAIN x${comboLv}｜陽光造勢狂潮！`,
+            detail: `群眾凝聚力大爆發：撕裂 -6${drawn ? '、抽 1 牌' : ''}！`,
+            side: 'defender',
+            targetVoterId: targetId,
+            comboLevel: comboLv
+          });
+        }
+      }
     }
 
     executeManipulatorCard(card, targetId) {
@@ -363,8 +726,10 @@
           this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
         }
         const baseStage = card.startStage || 1;
-        const entryStage = this.turn >= 6 ? 2 : baseStage;
-        const accelerated = this.turn >= 6 && baseStage === 1;
+        const boostedByHypno = this.turnState.nextTrackInstantStage2 && baseStage === 1;
+        if (boostedByHypno) this.turnState.nextTrackInstantStage2 = false;
+        const entryStage = this.turn >= 6 || boostedByHypno ? 2 : baseStage;
+        const accelerated = entryStage === 2 && baseStage === 1;
         this.track.push({
           uid: `trk-${this.nextTrackUid++}`,
           card,
@@ -372,7 +737,7 @@
           stage: entryStage,
           revealed: false
         });
-        const msg = `操弄方對 ${voter.name} 投放暗牌至發酵軸第 ${entryStage} 格${accelerated ? '（選前72小時加速）' : ''}（${card.clueText.slice(0, 16)}…）`;
+        const msg = `操弄方對 ${voter.name} 投放暗牌至發酵軸第 ${entryStage} 格${accelerated ? '（加速推播）' : ''}（${card.clueText.slice(0, 16)}…）`;
         this.addLog(msg);
         return msg;
       }
@@ -404,7 +769,8 @@
           this.addApathy(youth, 1);
           this.shiftStance(elder, -1, { canBeShielded: true, sourceName: card.name });
           this.addFog(elder, 1);
-          const msg = '操弄方發動「分眾矛盾投放」：上班族 -1、新世代 +1 冷感、長輩 -1 立場且 +1 霧氣。';
+          this.adjustPolarization(10, 'manipulator');
+          const msg = '操弄方發動「分眾矛盾投放」：上班族 -1、新世代 +1 冷感、長輩 -1 立場且 +1 霧氣，撕裂 +10。';
           this.addLog(msg);
           return msg;
         }
@@ -415,6 +781,13 @@
             this.trust = clamp(this.trust + 4, 0, 100);
             const msg = `操弄方試圖以「境外辦證債務把柄」脅迫 ${voter.name}，但被【清醒護盾】完全擋下！`;
             this.addLog(msg);
+            this.pushFxEvent({
+              kind: 'shield_counter',
+              title: '🛡️ 清醒護盾反殺把柄！',
+              detail: `${voter.name} 識破辦證債務陷阱，信任 +4！`,
+              side: 'defender',
+              targetVoterId: voter.id
+            });
             return msg;
           }
           voter.coerced = true;
@@ -442,6 +815,19 @@
           if (totalTriggered > 0) {
             this.trust = clamp(this.trust - 2 * Math.min(totalTriggered, 4), 0, 100);
           }
+          if (totalTriggered >= 3) {
+            this.trust = clamp(this.trust - 6, 0, 100);
+            this.adjustPolarization(14, 'manipulator');
+            this.drawCards('manipulator', 1);
+            this.pushFxEvent({
+              kind: 'combo',
+              title: '💥 CHAIN｜認知突變大爆破！',
+              detail: `一次引爆 ${totalTriggered} 層霧氣！信任再 -6、撕裂 +14、操弄方抽 1 牌！`,
+              side: 'manipulator',
+              targetVoterId: null,
+              comboLevel: Math.max(2, this.turnState.comboCount)
+            });
+          }
           const msg = `操弄方啟動「突發危機認知突變」，全場共引爆 ${totalTriggered} 層懷疑霧氣！`;
           this.addLog(msg);
           return msg;
@@ -450,7 +836,8 @@
           this.shiftStance(this.getVoter('office'), -1, { canBeShielded: true, sourceName: card.name });
           this.shiftStance(this.getVoter('elder'), -1, { canBeShielded: true, sourceName: card.name });
           this.addApathy(this.getVoter('youth'), 1);
-          const msg = '操弄方發動「全國化意識形態對決」：上班族與長輩各 -1 立場，新世代 +1 冷感棄權。';
+          this.adjustPolarization(12, 'manipulator');
+          const msg = '操弄方發動「全國化意識形態對決」：上班族與長輩各 -1 立場，新世代 +1 冷感，撕裂 +12。';
           this.addLog(msg);
           return msg;
         }
@@ -475,7 +862,70 @@
           this.addApathy(this.getVoter('rational'), 1);
           this.addApathy(this.getVoter('youth'), 1);
           this.trust = clamp(this.trust - 5, 0, 100);
-          const msg = '操弄方發動「兩極化動員排擠空間」：理性派與新世代各 +1 冷感棄權，信任 -5。';
+          this.adjustPolarization(16, 'manipulator');
+          const msg = '操弄方發動「兩極化動員排擠空間」：理性派與新世代各 +1 冷感棄權，信任 -5、撕裂 +16。';
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M17': {
+          const voter = this.getVoter(targetId);
+          const hadFog = voter.fog > 0;
+          this.addFog(voter, 1);
+          this.turnState.nextTrackInstantStage2 = true;
+          if (hadFog) {
+            this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
+          }
+          const msg = `操弄方發動「演算法同溫層催眠」：${voter.name} +1 霧氣${hadFog ? '且已有霧氣追加 -1 立場' : ''}，本回合下張發酵貼文直入第 2 格！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M18': {
+          const voter = this.getVoter(targetId);
+          this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
+          this.trust = clamp(this.trust - 6, 0, 100);
+          this.adjustPolarization(22, 'manipulator');
+          const msg = `操弄方啟動「網軍反串互咬出征」：${voter.name} -1 立場、信任 -6、社會撕裂度飆升 +22！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M19': {
+          const voter = this.getVoter(targetId);
+          const wasHighPolar = this.polarization >= 50;
+          this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
+          this.adjustPolarization(15, 'manipulator');
+          if (wasHighPolar) {
+            this.players.manipulator.ap += 1;
+          }
+          const msg = `操弄方舉辦「暗黑激憤造勢晚會」：${voter.name} -2 立場、撕裂 +15${wasHighPolar ? '，高撕裂激怒再返還 +1 AP' : ''}！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M21': {
+          let moved = 0;
+          const hadStage2 = this.track.some((t) => t.stage >= 2);
+          this.track.forEach((t) => {
+            if (t.stage === 1) {
+              t.stage = 2;
+              moved++;
+            }
+          });
+          if (hadStage2) this.adjustPolarization(8, 'manipulator');
+          this.drawCards('manipulator', 1);
+          const msg = `操弄方發動「假帳號洗版搶熱搜」：將 ${moved} 則貼文瞬間推至第 2 格${hadStage2 ? '並撕裂 +8' : ''}，再抽 1 牌！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M22': {
+          const voter = this.getVoter(targetId);
+          const votes = this.calculateVotes();
+          const isBehind = votes.atkVotes < votes.defVotes;
+          this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
+          this.addFog(voter, 1);
+          if (isBehind) {
+            this.shiftStance(voter, -1, { canBeShielded: false, sourceName: card.name });
+            this.drawCards('manipulator', 1);
+          }
+          const msg = `操弄方發動「地下賭盤盤口帶風向」：${voter.name} -1 立場且 +1 霧氣${isBehind ? '（落後逆襲追擊：再 -1 立場並抽 1 牌！）' : ''}。`;
           this.addLog(msg);
           return msg;
         }
@@ -491,6 +941,8 @@
     }
 
     executeDefenderCard(card, targetId) {
+      const kolTrustBonus = this.roundState.activeNewsId === 'kol_backfire' ? 3 : 0;
+
       switch (card.id) {
         case 'D01': {
           const voter = this.getVoter(targetId);
@@ -502,6 +954,7 @@
           }
           const msg = `防禦方對 ${voter.name} 施放「事前預防接種」，獲得清醒護盾並清除 1 層霧氣${stabilized ? '（且立場 +1 止血）' : ''}。`;
           this.addLog(msg);
+          this.pushFxEvent({ kind: 'awaken', title: '🛡️ 清醒護盾部署', detail: `${voter.name} 獲得認知防毒保護！`, side: 'defender', targetVoterId: voter.id });
           return msg;
         }
         case 'D02': {
@@ -509,13 +962,29 @@
           const voter = this.getVoter(item.targetVoterId);
           if (item.card.isLure) {
             this.shiftStance(voter, 1);
-            this.trust = clamp(this.trust + 6, 0, 100);
-            const msg = `【SIFT 精準辨識】發現「${item.card.name}」實為正常市民抱怨！妥善回應使 ${voter.name} 立場 +1、信任 +6。`;
+            this.trust = clamp(this.trust + 6 + kolTrustBonus, 0, 100);
+            this.adjustPolarization(-6, 'defender');
+            const msg = `【SIFT 精準辨識】發現「${item.card.name}」實為正常市民抱怨！妥善回應使 ${voter.name} 立場 +1、信任 +${6 + kolTrustBonus}。`;
             this.addLog(msg);
+            this.pushFxEvent({ kind: 'awaken', title: '🔍 SIFT 識別市民真聲', detail: `${voter.name} 感受到政府善意回應！`, side: 'defender', targetVoterId: voter.id });
             return msg;
           }
-          this.trust = clamp(this.trust + 4, 0, 100);
-          const msg = `【SIFT 溯源拆除】成功揭穿「${item.card.name}」，信任 +4！`;
+          this.trust = clamp(this.trust + 4 + kolTrustBonus, 0, 100);
+          let critMsg = '';
+          if (item.stage === 2) {
+            this.trust = clamp(this.trust + 3, 0, 100);
+            this.adjustPolarization(-8, 'defender');
+            critMsg = '（第 2 格神拆彈 CRIT：信任再 +3、撕裂 -8！）';
+            this.pushFxEvent({
+              kind: 'combo',
+              title: '💣 CRIT｜第 2 格神級拆彈！',
+              detail: `在「${item.card.name}」引爆前夕精準拆除！信任額外 +3、撕裂 -8！`,
+              side: 'defender',
+              targetVoterId: voter ? voter.id : null,
+              comboLevel: Math.max(2, this.turnState.comboCount)
+            });
+          }
+          const msg = `【SIFT 溯源拆除】成功揭穿「${item.card.name}」，信任 +${4 + kolTrustBonus}！${critMsg}`;
           this.addLog(msg);
           return msg;
         }
@@ -529,9 +998,23 @@
             return msg;
           }
           this.removeTrackItem(targetId);
-          const gainTrust = this.trust < 30 ? 1 : 3;
+          const gainTrust = (this.trust < 30 ? 1 : 3) + kolTrustBonus;
           this.trust = clamp(this.trust + gainTrust, 0, 100);
-          const msg = `防禦方用「快速查核圖卡」成功攔截「${item.card.name}」，信任 +${gainTrust}。`;
+          let critMsg = '';
+          if (item.stage === 2) {
+            this.trust = clamp(this.trust + 3, 0, 100);
+            this.adjustPolarization(-8, 'defender');
+            critMsg = '（第 2 格神拆彈 CRIT：信任再 +3、撕裂 -8！）';
+            this.pushFxEvent({
+              kind: 'combo',
+              title: '💣 CRIT｜第 2 格極限拆彈！',
+              detail: `搶在「${item.card.name}」頭版引爆前一秒闢謠成功！`,
+              side: 'defender',
+              targetVoterId: item.targetVoterId,
+              comboLevel: Math.max(2, this.turnState.comboCount)
+            });
+          }
+          const msg = `防禦方用「快速查核圖卡」成功攔截「${item.card.name}」，信任 +${gainTrust}。${critMsg}`;
           this.addLog(msg);
           return msg;
         }
@@ -552,11 +1035,20 @@
           this.voters.forEach((v) => {
             v.fog = Math.max(0, v.fog - 1);
           });
-          this.trust = clamp(this.trust + 6, 0, 100);
+          this.trust = clamp(this.trust + 6 + kolTrustBonus, 0, 100);
+          this.turnState.nextDefCostDiscount = 1;
           const msg = removedName
-            ? `【CIB 金流揭露】自動斬斷「${removedName}」協同網！抽 1 牌、全場清霧並信任 +6。`
-            : '【CIB 金流預防巡查】全場清霧 1 層、抽 1 牌並信任 +6（並標記正常市民貼文）。';
+            ? `【CIB 金流揭露】自動斬斷「${removedName}」協同網！抽 1 牌、全場清霧、信任 +${6 + kolTrustBonus} 且下張防禦卡 -1 費！`
+            : `【CIB 金流預防巡查】全場清霧 1 層、抽 1 牌、信任 +${6 + kolTrustBonus}（揭露市民貼文）且下張防禦卡 -1 費！`;
           this.addLog(msg);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: '🔍 CHAIN｜CIB 順藤摸瓜追擊！',
+            detail: '下張防禦卡費用 -1，全面清霧覺醒！',
+            side: 'defender',
+            targetVoterId: null,
+            comboLevel: Math.max(2, this.turnState.comboCount)
+          });
           return msg;
         }
         case 'D05': {
@@ -568,17 +1060,19 @@
           this.shiftStance(voter, totalGain);
           const msg = `防禦方對 ${voter.name} 進行「科學與統計闢謠」，清空霧氣且立場 +${totalGain}${trustBonus ? '（高信任加成）' : ''}。`;
           this.addLog(msg);
+          this.pushFxEvent({ kind: 'awaken', title: '📊 科學實證破除霧氣！', detail: `${voter.name} 清空所有迷霧！`, side: 'defender', targetVoterId: voter.id });
           return msg;
         }
         case 'D06': {
           const maxTargets = this.trust < 30 ? 1 : 2;
           this.trust = clamp(this.trust + 8, 0, 100);
+          this.adjustPolarization(-6, 'defender');
           const targets = this.voters
             .filter((v) => v.stance <= 0)
             .sort((a, b) => a.stance - b.stance)
             .slice(0, maxTargets);
           targets.forEach((v) => this.shiftStance(v, 1));
-          const msg = `防禦方發布「透明財政與完整簡報」，信任 +8，${targets.length} 個選民群體 +1 立場${maxTargets === 1 ? '（低信任折減）' : ''}！`;
+          const msg = `防禦方發布「透明財政與完整簡報」，信任 +8、撕裂 -6，${targets.length} 個選民群體 +1 立場${maxTargets === 1 ? '（低信任折減）' : ''}！`;
           this.addLog(msg);
           return msg;
         }
@@ -586,20 +1080,23 @@
           const voter = this.getVoter(targetId);
           voter.apathy = Math.max(0, voter.apathy - 1);
           voter.fog = Math.max(0, voter.fog - 1);
+          this.adjustPolarization(-6, 'defender');
           const gain = voter.id === 'elder' ? 2 : 1;
           this.shiftStance(voter, gain);
-          const msg = `防禦方對 ${voter.name} 進行「溫和跨世代對話」，減少冷感與霧氣，立場 +${gain}。`;
+          const msg = `防禦方對 ${voter.name} 進行「溫和跨世代對話」，減少冷感與霧氣、撕裂 -6，立場 +${gain}。`;
           this.addLog(msg);
+          this.pushFxEvent({ kind: 'awaken', title: '☕ 跨世代理性溝通', detail: `${voter.name} 放下戒心！`, side: 'defender', targetVoterId: voter.id });
           return msg;
         }
         case 'D08': {
           this.trust = clamp(this.trust + 10, 0, 100);
+          this.adjustPolarization(-8, 'defender');
           this.shiftStance(this.getVoter('rational'), 1);
           const mostApathetic = this.voters.slice().sort((a, b) => b.apathy - a.apathy)[0];
           if (mostApathetic && mostApathetic.apathy > 0) {
             mostApathetic.apathy -= 1;
           }
-          const msg = '防禦方簽署「二不二要自律更正」，信任 +10、中間理性派 +1 並降低冷感。';
+          const msg = '防禦方簽署「二不二要自律更正」，信任 +10、撕裂 -8、中間理性派 +1 並降低冷感。';
           this.addLog(msg);
           return msg;
         }
@@ -609,8 +1106,18 @@
             voter.coerced = false;
             voter.shield = true;
             this.trust = clamp(this.trust + 6, 0, 100);
-            const msg = `【吹哨保護成功】幫助 ${voter.name} 擺脫辦證債務把柄，解除受脅迫節點、貼盾且信任 +6！`;
+            this.adjustPolarization(-10, 'defender');
+            this.drawCards('defender', 1);
+            const msg = `【吹哨保護大破案！】幫助 ${voter.name} 擺脫把柄威脅，解除節點、貼盾、信任 +6、撕裂 -10 並抽 1 牌！`;
             this.addLog(msg);
+            this.pushFxEvent({
+              kind: 'combo',
+              title: '⚖️ CHAIN｜吹哨正義大破案！',
+              detail: `${voter.name} 重獲自由！貼盾、撕裂 -10 並抽 1 張牌！`,
+              side: 'defender',
+              targetVoterId: voter.id,
+              comboLevel: Math.max(2, this.turnState.comboCount)
+            });
             return msg;
           }
           voter.shield = true;
@@ -650,15 +1157,26 @@
         case 'D12': {
           const item = this.removeTrackItem(targetId);
           this.trust = clamp(this.trust - 8, 0, 100);
+          this.adjustPolarization(6, 'defender');
           if (item.card.isLure) {
             this.shiftStance(this.getVoter('rational'), -2);
             this.shiftStance(this.getVoter('youth'), -2);
             this.trust = clamp(this.trust - 15, 0, 100);
-            const msg = `【獵巫反彈！】誤將正常市民抱怨「${item.card.name}」強制下架！理性派與新世代立場各 -2、信任再 -15！`;
+            this.adjustPolarization(14, 'manipulator');
+            this.pendingBonusAp.manipulator += 1;
+            this.drawCards('manipulator', 1);
+            const msg = `【獵巫反彈 JACKPOT！】誤刪正常市民「${item.card.name}」！理性派與新世代各 -2、信任 -15、撕裂 +14，操弄方抽 1 牌且下回合 +1 AP！`;
             this.addLog(msg);
+            this.pushFxEvent({
+              kind: 'trap_jackpot',
+              title: '🎣 TRAP JACKPOT｜獵巫大反彈！',
+              detail: '強制刪文誤中真實市民陷阱！對家暴怒抽牌且下回合 +1 AP！',
+              side: 'manipulator',
+              targetVoterId: 'rational'
+            });
             return msg;
           }
-          const msg = `防禦方強硬執行「緊急強制下架令」移除「${item.card.name}」，但付出信任 -8 的言論代價。`;
+          const msg = `防禦方強硬執行「緊急強制下架令」移除「${item.card.name}」，付出信任 -8 與撕裂 +6 代價。`;
           this.addLog(msg);
           return msg;
         }
@@ -666,7 +1184,8 @@
           this.shiftStance(this.getVoter('office'), 1);
           this.shiftStance(this.getVoter('youth'), 1);
           this.trust = clamp(this.trust + 6, 0, 100);
-          const msg = '防禦方推動「跨區正面願景洋流串聯」：上班族與新世代各 +1 立場、信任 +6。';
+          this.adjustPolarization(-10, 'defender');
+          const msg = '防禦方推動「跨區正面願景洋流串聯」：上班族與新世代各 +1 立場、信任 +6、撕裂 -10。';
           this.addLog(msg);
           return msg;
         }
@@ -677,14 +1196,16 @@
           this.shiftStance(elder, 1);
           grassroots.fog = Math.max(0, grassroots.fog - 1);
           elder.fog = Math.max(0, elder.fog - 1);
-          const msg = '防禦方深入「宮廟與鄰里密集陸戰深耕」：基層網絡與長輩群組各 +1 立場並清 1 層霧氣。';
+          this.adjustPolarization(-8, 'defender');
+          const msg = '防禦方深入「宮廟與鄰里密集陸戰深耕」：基層與長輩各 +1 立場、清 1 層霧氣、撕裂 -8。';
           this.addLog(msg);
           return msg;
         }
         case 'D15': {
           this.drawCards('defender', 2);
           this.trust = clamp(this.trust + 4, 0, 100);
-          const msg = '防禦方啟動「精準集中提名與聯防協調」，立刻抽 2 張牌並使信任 +4。';
+          this.turnState.nextDefCostDiscount = 1;
+          const msg = '防禦方啟動「精準集中提名與聯防協調」，抽 2 牌、信任 +4，且下張防禦卡費用 -1！';
           this.addLog(msg);
           return msg;
         }
@@ -698,6 +1219,123 @@
           this.addLog(msg);
           return msg;
         }
+        case 'D17': {
+          const sorted = this.voters.slice().sort((a, b) => a.stance - b.stance);
+          const count = this.trust >= 70 ? 3 : 2;
+          sorted.slice(0, count).forEach((v) => this.shiftStance(v, 1));
+          this.adjustPolarization(-15, 'defender');
+          if (this.trust >= 70) {
+            this.players.defender.ap += 1;
+          }
+          const msg = `防禦方號召「萬人陽光廣場大造勢」：立場最低 ${count} 個群體各 +1 立場、撕裂 -15${this.trust >= 70 ? '，高信任迴響再返還 +1 AP' : ''}！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'D18': {
+          const voter = this.getVoter(targetId);
+          voter.shield = true;
+          this.adjustPolarization(-12, 'defender');
+          this.drawCards('defender', 1);
+          const msg = `防禦方開播「媒體識讀全民直播秀」：${voter.name} 獲得【清醒護盾】、撕裂 -12 並抽 1 張牌！`;
+          this.addLog(msg);
+          this.pushFxEvent({ kind: 'awaken', title: '📺 全民直播破解催眠！', detail: `${voter.name} 獲護盾並帶動全場冷靜！`, side: 'defender', targetVoterId: voter.id });
+          return msg;
+        }
+        case 'D19': {
+          const item = this.track.find((t) => t.uid === targetId);
+          if (!item) return '';
+          if (item.card.isLure) {
+            item.revealed = true;
+            this.adjustPolarization(-8, 'defender');
+            const msg = `【即時辨識市民心聲】確認「${item.card.name}」為市民反映而不拆除，妥善安撫使撕裂 -8！`;
+            this.addLog(msg);
+            return msg;
+          }
+          const wasStage2 = item.stage === 2;
+          this.removeTrackItem(targetId);
+          const v = this.getVoter(item.targetVoterId);
+          this.trust = clamp(this.trust + 3 + kolTrustBonus, 0, 100);
+          if (wasStage2 && v) {
+            this.shiftStance(v, 1);
+            this.trust = clamp(this.trust + 5, 0, 100);
+            this.adjustPolarization(-8, 'defender');
+            this.pushFxEvent({
+              kind: 'combo',
+              title: '💣 CRIT｜即時神拆彈反擊！',
+              detail: `第 2 格極限拆除「${item.card.name}」！${v.name} 覺醒 +1 立場、信任 +${8 + kolTrustBonus}！`,
+              side: 'defender',
+              targetVoterId: v.id,
+              comboLevel: Math.max(2, this.turnState.comboCount)
+            });
+          }
+          const msg = `防禦方施展「即時神拆彈反擊」拆除「${item.card.name}」${wasStage2 && v ? `（第 2 格拆彈 CRIT！${v.name} 立場 +1、信任 +${8 + kolTrustBonus}）` : `（信任 +${3 + kolTrustBonus}）`}！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'D20': {
+          this.adjustPolarization(-28, 'defender');
+          this.voters.forEach((v) => {
+            v.fog = Math.max(0, v.fog - 1);
+            v.apathy = Math.max(0, v.apathy - 1);
+          });
+          this.trust = clamp(this.trust + 6, 0, 100);
+          const msg = '防禦方召開「跨派系公民圓桌論壇」：社會撕裂度大降 -28！全場各清 1 層霧氣與冷感，信任 +6。';
+          this.addLog(msg);
+          this.pushFxEvent({ kind: 'awaken', title: '🤝 圓桌論壇化解對立！', detail: '街頭火氣全面退散，市民恢復溝通！', side: 'defender', targetVoterId: null });
+          return msg;
+        }
+        case 'D21': {
+          let revealedCount = 0;
+          this.track.forEach((t) => {
+            if (!t.revealed) {
+              t.revealed = true;
+              revealedCount++;
+            }
+          });
+          const danger = this.track
+            .filter((t) => t.card.isDisinfo && !t.card.isLure)
+            .sort((a, b) => b.stage - a.stage)[0];
+          let removedName = null;
+          if (danger) {
+            this.removeTrackItem(danger.uid);
+            removedName = danger.card.name;
+          }
+          this.players.defender.ap += 1;
+          this.trust = clamp(this.trust + 4 + kolTrustBonus, 0, 100);
+          const msg = `防禦方啟動「AI 深偽鑑定實驗室」：掃描揭露 ${revealedCount} 則貼文${removedName ? `並自動拆除「${removedName}」` : ''}，信任 +${4 + kolTrustBonus} 並返還 +1 AP！`;
+          this.addLog(msg);
+          this.pushFxEvent({
+            kind: 'combo',
+            title: '🔬 CHAIN｜深偽鑑識全場掃描！',
+            detail: `所有暗牌現出原形並返還 +1 AP！`,
+            side: 'defender',
+            targetVoterId: null,
+            comboLevel: Math.max(2, this.turnState.comboCount)
+          });
+          return msg;
+        }
+        case 'D22': {
+          const voter = this.getVoter(targetId);
+          voter.apathy = Math.max(0, voter.apathy - 1);
+          const hasComboTag =
+            this.turnState.playedTags.includes('factcheck') ||
+            this.turnState.playedTags.includes('repair');
+          this.shiftStance(voter, hasComboTag ? 2 : 1);
+          if (hasComboTag) {
+            this.drawCards('defender', 1);
+            this.pushFxEvent({
+              kind: 'combo',
+              title: `🚐 CHAIN x${this.turnState.comboCount}｜空陸聯動狂飆！`,
+              detail: `${voter.name} 立場 +2 並抽 1 張牌！`,
+              side: 'defender',
+              targetVoterId: voter.id,
+              comboLevel: this.turnState.comboCount
+            });
+          }
+          const msg = `防禦方出動「空陸合擊掃街直播車」：${voter.name} 減 1 層冷感並 +${hasComboTag ? 2 : 1} 立場${hasComboTag ? '（空陸連鎖再抽 1 牌！）' : ''}。`;
+          this.addLog(msg);
+          return msg;
+        }
         default:
           return '';
       }
@@ -705,10 +1343,12 @@
 
     endSideTurn() {
       if (this.gameOver) return { gameOver: true };
+      this.lastEvents = [];
+      this.turnState = this._freshTurnState();
 
       if (this.activeSide === 'manipulator') {
         this.activeSide = 'defender';
-        this.addLog(`換透明防禦方行動（信任存摺：${this.trust}）。`);
+        this.addLog(`換透明防禦方行動（信任存摺：${this.trust}｜撕裂度：${this.polarization}）。`);
         return { gameOver: false, turnChanged: false, activeSide: 'defender' };
       }
 
@@ -732,11 +1372,25 @@
       this.activeSide = 'manipulator';
       this.addLog(`--- 第 ${this.turn} 回合開始 ---`);
       this.applyTurnStartEffects();
-      return { gameOver: false, turnChanged: true, activeSide: 'manipulator' };
+      return { gameOver: false, turnChanged: true, activeSide: 'manipulator', fxEvents: this.lastEvents.slice() };
     }
 
     getPublicState(viewerSide) {
       const votes = this.calculateVotes();
+      const filteredEvents = this.lastEvents.map((ev) => {
+        if (viewerSide === 'defender' && ev.isSecretTrack) {
+          return {
+            kind: ev.kind,
+            title: ev.title,
+            detail: '社群出現異常貼文推動，選民立場出現動搖跡象！',
+            side: ev.side,
+            targetVoterId: ev.targetVoterId,
+            comboLevel: ev.comboLevel || 0
+          };
+        }
+        return Object.assign({}, ev);
+      });
+
       return {
         turn: this.turn,
         maxTurns: this.maxTurns,
@@ -744,6 +1398,11 @@
         gameOver: this.gameOver,
         winner: this.winner,
         trust: this.trust,
+        polarization: this.polarization,
+        comboCount: this.turnState.comboCount,
+        playedTags: this.turnState.playedTags.slice(),
+        nextDefCostDiscount: viewerSide === 'defender' ? this.turnState.nextDefCostDiscount : 0,
+        nextTrackInstantStage2: viewerSide === 'manipulator' ? this.turnState.nextTrackInstantStage2 : false,
         votes,
         voters: this.voters.map((v) => Object.assign({}, v)),
         track: this.track.map((t) => {
@@ -779,7 +1438,8 @@
         },
         logs: this.logs.slice(),
         city: Object.assign({}, this.city),
-        turnEvent: this.getTurnEvent(this.turn)
+        turnEvent: this.getTurnEvent(this.turn),
+        lastEvents: filteredEvents
       };
     }
   }

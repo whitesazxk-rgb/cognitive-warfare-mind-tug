@@ -194,6 +194,8 @@
             <li><strong>受脅迫節點</strong>：由「境外辦證債務把柄」施加，每回合讓操弄方 +1 AP 且立場 -1；唯獨「跨境防詐與吹哨保護」可解除。</li>
           </ul>
         </li>
+        <li><strong>社會撕裂度（0～100，開局 25）與城市 NPC 互動</strong>：城市內有 5 顆核心選民棋子與 12 位迷你市民自由走動對話；<strong>&gt;= 45</strong> 時紅藍 NPC 會當街面對面吵架；<strong>&gt;= 75</strong> 觸發【🔥 社會大撕裂】（理性派 +1 冷感、操弄方抽 1 牌）；降至 <strong>&lt;= 25</strong> 觸發【🌈 公民大和解】（信任 +8、全場清 1 層霧氣）。</li>
+        <li><strong>催眠混亂、廣場造勢與 12 大卡牌連鎖</strong>：帶催眠效果的卡會使選民出現 🌀 暈眩搖擺；打出【造勢卡】時候選人會在中央廣場開麥舞台造勢吸引市民圍觀；同回合依標籤連出多張卡將發動專屬「CHAIN」連鎖大招！第 2、3、5、7 回合還會隨機抽出突發新聞頭條改變戰局。</li>
         <li><strong>信任存摺（0～100，開局 55）</strong>：<strong>&gt;= 75</strong> 時 `D05`/`D10` 額外 +1 立場；<strong>&lt; 30</strong> 時 `D03` 僅回 +1 信任且 `D06` 僅能拉動 1 個群體。</li>
       </ul>
       <div style="text-align: right; margin-top: 16px;">
@@ -227,8 +229,17 @@
     </div>
   </div>
 
+  <!-- 全螢幕撕裂筆刷技能切入橫幅（《酒鬼女神的酒詭》風格大招演出） -->
+  <div id="cutin-banner" class="cutin-banner hidden" aria-hidden="true">
+    <div class="cutin-brush" id="cutin-brush">
+      <span class="cutin-badge" id="cutin-badge">CHAIN x2</span>
+      <div class="cutin-title" id="cutin-title">催眠洗腦連擊！</div>
+      <div class="cutin-detail" id="cutin-detail">全場霧氣擴散中</div>
+    </div>
+  </div>
+
   <!-- 主遊戲視窗 -->
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell">
     <!-- 頂部精簡戰情條 -->
     <header class="top-hud">
       <div class="hud-left">
@@ -263,6 +274,18 @@
             <span class="trust-mark trust-mark-75" title="高信任紅利線：75"></span>
           </div>
         </div>
+        <div class="trust-meter polar-meter" id="polar-meter">
+          <div class="trust-top-row">
+            <span id="polar-pill">社會撕裂：25 / 100</span>
+            <span class="trust-status-tag" id="polar-status-tag">對立平穩</span>
+          </div>
+          <div class="trust-bar-bg">
+            <div class="trust-bar-fill polar-fill" id="polar-bar-fill" style="width: 25%;"></div>
+            <span class="trust-mark trust-mark-45" title="街頭吵架線：45"></span>
+            <span class="trust-mark trust-mark-75" title="大撕裂線：75"></span>
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" id="sfx-toggle-btn" title="開啟／靜音合成音效">🔊</button>
         <button type="button" class="btn-secondary" id="rules-btn">規則</button>
         <button type="button" class="btn-secondary" id="restart-btn">新局</button>
       </div>
@@ -281,15 +304,20 @@
             <span class="opp-ap-pill" id="opp-ap-pill">AP 4/4</span>
           </div>
           <div class="opp-role-tag" id="opp-role-tag">造謠對家・看筆電遠端操作</div>
+          <div class="opp-mood-row">
+            <span class="opp-mood-badge idle" id="opp-mood-badge">👀 觀察局勢</span>
+            <span class="combo-standee hidden" id="combo-counter-card">CHAIN x1</span>
+          </div>
           <div class="opp-hand-row">
             <span class="opp-hand-label">對家手牌</span>
             <div class="opp-hand-backs" id="opp-hand-backs"></div>
           </div>
         </div>
 
-        <!-- 中央：大型透明去背 2.5D 角色＋桌前筆電 -->
+        <!-- 中央：大型透明去背 2D Live 角色＋桌前筆電 -->
         <div class="opp-actor-box" id="opp-actor-box">
           <div class="opp-screen-glow" id="opp-screen-glow"></div>
+          <div class="opp-mood-fx" id="opp-mood-fx"></div>
           <img id="opp-avatar" class="opp-cutout-img" src="assets/cutout-shadow-1.png" alt="對家人物" />
           <!-- 桌面前方的立體筆電背蓋（SVG） -->
           <svg class="opp-laptop-svg" viewBox="0 0 220 92" aria-hidden="true">
@@ -362,6 +390,9 @@
             <div class="city-diorama" id="city-diorama">
               <div class="city-tint-top" id="city-tint-top"></div>
               <div class="city-tint-bottom" id="city-tint-bottom"></div>
+              <div class="city-plaza-stage hidden" id="city-plaza-stage"></div>
+              <div class="city-npc-layer" id="city-npc-layer"></div>
+              <div class="city-fx-layer" id="city-fx-layer"></div>
               <div class="city-chess-stage" id="city-chess-stage"></div>
             </div>
             <div class="city-zone-label bottom-zone" id="bottom-zone-label">▼ 我方陣營區（把棋子拉回下方即贏得選民！）</div>
@@ -417,6 +448,8 @@
   <script src="data/cards.js" defer></script>
   <script src="engine/gameEngine.js" defer></script>
   <script src="engine/ai.js" defer></script>
+  <script src="audio/sfx.js" defer></script>
+  <script src="sim/citySim.js" defer></script>
   <script src="net/onlineClient.js" defer></script>
   <script src="app.js" defer></script>
 </body>

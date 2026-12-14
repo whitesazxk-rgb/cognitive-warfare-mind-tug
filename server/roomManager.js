@@ -563,8 +563,12 @@ function createRoomManager() {
     const isHiddenTrack = !!(card && card.goesToTrack);
 
     // 防偷看：若操弄方打出暗牌至擴散軌，對防禦方隱藏真實卡名與 isLure 資訊
+    const manipPub = room.engine.getPublicState('manipulator');
+    const defPub = room.engine.getPublicState('defender');
+
     ['manipulator', 'defender'].forEach((recipientSide) => {
       const hideIdentity = isHiddenTrack && recipientSide !== client.side;
+      const pubForRecipient = recipientSide === 'manipulator' ? manipPub : defPub;
       sendToSeat(room, recipientSide, {
         type: 'card_played',
         side: client.side,
@@ -576,20 +580,23 @@ function createRoomManager() {
               code: card.code,
               name: card.name,
               goesToTrack: !!card.goesToTrack,
-              isLure: !!card.isLure
+              isLure: !!card.isLure,
+              isRally: !!card.isRally,
+              isHypnosis: !!card.isHypnosis
             },
         targetId,
-        message: hideIdentity ? '對家在擴散軌埋入了一張未檢驗貼文。' : res.message
+        message: hideIdentity ? '對家在擴散軌埋入了一張未檢驗貼文。' : res.message,
+        fxEvents: pubForRecipient.lastEvents || []
       });
     });
 
     sendToSeat(room, 'manipulator', {
       type: 'state_sync',
-      state: room.engine.getPublicState('manipulator')
+      state: manipPub
     });
     sendToSeat(room, 'defender', {
       type: 'state_sync',
-      state: room.engine.getPublicState('defender')
+      state: defPub
     });
   }
 
@@ -610,22 +617,31 @@ function createRoomManager() {
       room.status = 'finished';
     }
 
-    const turnNotice = {
+    const manipPub = room.engine.getPublicState('manipulator');
+    const defPub = room.engine.getPublicState('defender');
+
+    sendToSeat(room, 'manipulator', {
       type: 'turn_ended',
       bySide: client.side,
       gameOver: !!res.gameOver,
-      winner: room.engine.winner || null
-    };
-    sendToSeat(room, 'manipulator', turnNotice);
-    sendToSeat(room, 'defender', turnNotice);
+      winner: room.engine.winner || null,
+      fxEvents: manipPub.lastEvents || []
+    });
+    sendToSeat(room, 'defender', {
+      type: 'turn_ended',
+      bySide: client.side,
+      gameOver: !!res.gameOver,
+      winner: room.engine.winner || null,
+      fxEvents: defPub.lastEvents || []
+    });
 
     sendToSeat(room, 'manipulator', {
       type: 'state_sync',
-      state: room.engine.getPublicState('manipulator')
+      state: manipPub
     });
     sendToSeat(room, 'defender', {
       type: 'state_sync',
-      state: room.engine.getPublicState('defender')
+      state: defPub
     });
   }
 

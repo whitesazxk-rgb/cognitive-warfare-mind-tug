@@ -6,7 +6,6 @@
       ? require('../data/cards.js')
       : root.MindTug.CardsData;
 
-  // 每變動 1 格立場對最終開票的實際淨選票貢獻權重（含棄權折損）
   function voterWeight(v) {
     if (!v) return 0;
     const effectiveRatio = Math.max(0.25, 1 - v.apathy * 0.25);
@@ -23,6 +22,8 @@
     const turn = engine.turn;
     const isLastTurn = turn >= engine.maxTurns;
     const turnsLeft = engine.maxTurns - turn;
+    const tags = engine.turnState ? engine.turnState.playedTags : [];
+    const comboLv = engine.turnState ? engine.turnState.comboCount : 0;
     let score = 0;
 
     if (card.id === 'M12') {
@@ -36,11 +37,17 @@
         }
       });
       if (triggeredCount === 0) return -60;
-      if (isLastTurn && expectedVoteSwing > 0) return 38 + expectedVoteSwing * 9;
-      return triggeredCount >= 2 ? 22 + expectedVoteSwing * 8 : -20;
+      const burstBonus = triggeredCount >= 3 ? 16 : 0;
+      if (isLastTurn && expectedVoteSwing > 0) return 38 + expectedVoteSwing * 9 + burstBonus;
+      return triggeredCount >= 2 ? 22 + expectedVoteSwing * 8 + burstBonus : -20;
     }
 
-    if (card.id === 'M08') {
+    if (card.id === 'M21') {
+      const stage1Count = engine.track.filter((t) => t.stage === 1).length;
+      const hasStage2 = engine.track.some((t) => t.stage >= 2);
+      if (stage1Count === 0 && isLastTurn) return -25;
+      score = 9 + stage1Count * 8 + (hasStage2 ? 6 : 0);
+    } else if (card.id === 'M08') {
       const office = engine.getVoter('office');
       const youth = engine.getVoter('youth');
       const elder = engine.getVoter('elder');
@@ -49,7 +56,7 @@
       if (!elder.shield) swing += effectiveStanceShift(elder, -1) * voterWeight(elder);
       if (youth.apathy < 3 && youth.stance > 0) swing += youth.baseVotes * 0.08;
       if (!isLastTurn && !elder.shield && elder.fog < 3) swing += 1.2;
-      score = 10 + swing * 6.5;
+      score = 12 + swing * 6.5;
     } else if (card.id === 'M13') {
       const office = engine.getVoter('office');
       const elder = engine.getVoter('elder');
@@ -58,7 +65,7 @@
       if (!office.shield) swing += effectiveStanceShift(office, -1) * voterWeight(office);
       if (!elder.shield) swing += effectiveStanceShift(elder, -1) * voterWeight(elder);
       if (youth.apathy < 3 && youth.stance > 0) swing += youth.baseVotes * 0.07;
-      score = 10 + swing * 6.5;
+      score = 12 + swing * 6.5 + (engine.polarization >= 60 ? 5 : 0);
     } else if (card.id === 'M16') {
       const rat = engine.getVoter('rational');
       const youth = engine.getVoter('youth');
@@ -66,7 +73,7 @@
       if (rat.apathy < 3 && rat.stance >= 0) swing += rat.baseVotes * 0.08;
       if (youth.apathy < 3 && youth.stance > 0) swing += youth.baseVotes * 0.08;
       const trustDrop = engine.trust >= 75 || engine.trust <= 38 ? 6 : 3;
-      score = 12 + swing * 6 + trustDrop;
+      score = 14 + swing * 6 + trustDrop;
     } else {
       const voter = engine.getVoter(targetId);
       if (!voter) return -100;
@@ -87,6 +94,26 @@
         const gainVotes = effectiveStanceShift(voter, rawPen) * w;
         const fogBonus = !isLastTurn && voter.fog < 3 ? 4 : 0;
         score = 10 + gainVotes * 7 + fogBonus;
+      } else if (card.id === 'M17') {
+        const hasFog = voter.fog > 0;
+        const shiftGain = hasFog && !voter.shield ? effectiveStanceShift(voter, -1) * w * 6 : 0;
+        const handHasTrack = engine.players.manipulator.hand.some((c) => c.goesToTrack && c.startStage === 1);
+        score = 11 + shiftGain + (voter.fog < 3 ? 5 : 0) + (handHasTrack && !isLastTurn ? 7 : 0);
+      } else if (card.id === 'M18') {
+        const gainVotes = voter.shield ? 2 : effectiveStanceShift(voter, -1) * w * 6;
+        const nearBigPolar = engine.polarization >= 53 && engine.polarization < 75 ? 14 : 6;
+        score = 11 + gainVotes + nearBigPolar;
+      } else if (card.id === 'M19') {
+        if (voter.shield) return -12;
+        const gainVotes = effectiveStanceShift(voter, -2) * w;
+        const refundVal = engine.polarization >= 50 ? 11 : 3;
+        score = 11 + gainVotes * 7 + refundVal;
+      } else if (card.id === 'M22') {
+        const votes = engine.calculateVotes();
+        const isBehind = votes.atkVotes < votes.defVotes;
+        const baseGain = voter.shield ? 3 : effectiveStanceShift(voter, -1) * w * 6;
+        const comebackBonus = isBehind ? effectiveStanceShift(voter, -1) * w * 6 + 9 : 0;
+        score = 10 + baseGain + comebackBonus + (voter.fog < 3 ? 3 : 0);
       } else if (card.id === 'M07') {
         if (voter.apathy >= 3 && voter.stance > 1) return -40;
         let val = 6;
@@ -97,7 +124,6 @@
         if (voter.stance <= 1 && !voter.shield) {
           val += effectiveStanceShift(voter, -1) * w * 6;
         } else if (voter.shield && voter.stance <= 1) {
-          // 1費低成本破盾也很賺
           val += 10;
         }
         score = val;
@@ -106,7 +132,6 @@
         if (voter.fog >= 3) return -15;
         score = 14 + (voter.shield ? -5 : w * 2.5) + (turn <= 3 ? 6 : 0);
       } else if (card.id === 'M11') {
-        // 誘餌牌：盡量混在已有其他貼文的發酵軸上
         const trackCount = engine.track.length;
         if (isLastTurn) {
           score = effectiveStanceShift(voter, -1) * w * 5;
@@ -114,10 +139,10 @@
           score = (trackCount >= 1 ? 16 : 9) + effectiveStanceShift(voter, -1) * w * 3;
         }
       } else if (card.goesToTrack) {
-        // 發酵軸卡片：第6~8回合直接第2格且第8回合結束會最後引爆！
-        const entryStage = turn >= 6 ? 2 : (card.startStage || 1);
+        const boostedStage2 = engine.turnState && engine.turnState.nextTrackInstantStage2;
+        const entryStage = turn >= 6 || boostedStage2 ? 2 : (card.startStage || 1);
         let expectedShift = 2;
-        if (card.id === 'M01' || card.id === 'M09') expectedShift = 3;
+        if (card.id === 'M01' || card.id === 'M09' || card.id === 'M20') expectedShift = 3;
         if (card.id === 'M02' && voter.id === 'elder') expectedShift = 3;
 
         const immediateVal =
@@ -128,24 +153,30 @@
             : 0;
 
         if (voter.shield && card.cost === 1) {
-          // 1費騙護盾
           score = 14 + w * 2;
         } else if (voter.shield) {
           score = 6 + immediateVal;
         } else {
           const swingVal = effectiveStanceShift(voter, -expectedShift) * w * 5.2;
-          const stageMult = entryStage === 2 ? 1.25 : 0.88;
-          const trustVal = card.id === 'M09' ? 5 : card.id === 'M01' || card.id === 'M05' ? 4 : 0;
+          const stageMult = entryStage === 2 ? 1.28 : 0.88;
+          const trustVal = card.id === 'M09' || card.id === 'M20' ? 6 : card.id === 'M01' || card.id === 'M05' ? 4 : 0;
           score = (8 + swingVal + trustVal) * stageMult + immediateVal;
         }
       }
+    }
+
+    // 連鎖獎勵估算
+    if (comboLv >= 1 && card.isHypnosis && (tags.includes('fog') || tags.includes('hypnosis'))) {
+      score += 5;
+    }
+    if (comboLv >= 1 && engine.polarization >= 55 && card.tags && card.tags.includes('polarize')) {
+      score += 5;
     }
 
     if (profile && profile.preferredIds && profile.preferredIds.includes(card.id)) {
       score += 4;
     }
 
-    // 按費用換算性價比（1費牌效率更高，避免浪費 AP）
     const apEfficiency = score / Math.max(1, card.cost * 0.72);
     if (difficulty === 'standard') {
       return apEfficiency + (Math.random() * 10 - 5);
@@ -161,17 +192,21 @@
     let trustDmg = 0;
     if (item.card.id === 'M01') { dmg = 3; trustDmg = 8; }
     else if (item.card.id === 'M09') { dmg = 3; trustDmg = 10; }
+    else if (item.card.id === 'M20') { dmg = 3; trustDmg = 12; }
     else if (item.card.id === 'M05') { dmg = 2; trustDmg = 6; }
     else if (item.card.id === 'M02' && voter.id === 'elder') { dmg = 3; }
 
     const voteLoss = voter.shield ? 0.5 : effectiveStanceShift(voter, -dmg) * w;
-    const urgency = item.stage === 2 ? 1.6 : 0.85;
+    const urgency = item.stage === 2 ? 1.65 : 0.85;
     return (voteLoss * 8 + trustDmg * 0.7) * urgency;
   }
 
   function scoreDefenderAction(engine, card, targetId, difficulty) {
     const turn = engine.turn;
     const isLastTurn = turn >= engine.maxTurns;
+    const tags = engine.turnState ? engine.turnState.playedTags : [];
+    const comboLv = engine.turnState ? engine.turnState.comboCount : 0;
+    const effectiveCost = engine.getEffectiveCardCost('defender', card);
     let score = 0;
 
     if (card.id === 'D04') {
@@ -180,8 +215,15 @@
         ? Math.max.apply(null, disinfo.map((t) => estimateTrackThreat(engine, t)))
         : 0;
       const totalFog = engine.voters.reduce((a, v) => a + (v.fog > 0 ? 1 : 0), 0);
-      const handBonus = isLastTurn ? 0 : 6;
-      score = 10 + bestThreat + totalFog * 3.5 + handBonus;
+      const handBonus = isLastTurn ? 0 : 8;
+      score = 11 + bestThreat + totalFog * 3.5 + handBonus;
+    } else if (card.id === 'D21') {
+      const hiddenCount = engine.track.filter((t) => !t.revealed).length;
+      const disinfo = engine.track.filter((t) => t.card.isDisinfo && !t.card.isLure);
+      const bestThreat = disinfo.length > 0
+        ? Math.max.apply(null, disinfo.map((t) => estimateTrackThreat(engine, t)))
+        : 0;
+      score = 10 + bestThreat + hiddenCount * 4 + 12; // 返還 1 AP 價值高
     } else if (card.targetType === 'track') {
       const item = engine.track.find((t) => t.uid === targetId);
       if (!item) return -100;
@@ -190,13 +232,18 @@
       if (card.id === 'D02') {
         if (looksLikeLure) {
           const v = engine.getVoter(item.targetVoterId);
-          score = 18 + effectiveStanceShift(v, 1) * voterWeight(v) * 6 + 5;
+          score = 19 + effectiveStanceShift(v, 1) * voterWeight(v) * 6 + 6;
         } else {
-          score = 10 + estimateTrackThreat(engine, item) + 4;
+          score = 10 + estimateTrackThreat(engine, item) + (item.stage === 2 ? 7 : 4);
         }
+      } else if (card.id === 'D19') {
+        if (looksLikeLure) return -10;
+        const v = engine.getVoter(item.targetVoterId);
+        const stage2Bonus = item.stage === 2 && v ? effectiveStanceShift(v, 1) * voterWeight(v) * 6 + 10 : 3;
+        score = 10 + estimateTrackThreat(engine, item) + stage2Bonus;
       } else if (card.id === 'D03') {
         if (looksLikeLure) return -60;
-        score = 9 + estimateTrackThreat(engine, item) + (engine.trust < 30 ? 1 : 3);
+        score = 9 + estimateTrackThreat(engine, item) + (item.stage === 2 ? 6 : 3);
       } else if (card.id === 'D12') {
         if (looksLikeLure) return -99;
         const threat = estimateTrackThreat(engine, item);
@@ -213,11 +260,11 @@
         .slice(0, engine.trust < 30 ? 1 : 2);
       const voteGain = nonPos.reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
       const trustBoost = engine.trust < 75 && !isLastTurn ? 8 : 3;
-      score = 8 + voteGain * 7 + trustBoost;
+      score = 9 + voteGain * 7 + trustBoost;
     } else if (card.id === 'D08') {
       const rat = engine.getVoter('rational');
       const mostApathetic = engine.voters.slice().sort((a, b) => b.apathy - a.apathy)[0];
-      let val = 8 + effectiveStanceShift(rat, 1) * voterWeight(rat) * 6;
+      let val = 9 + effectiveStanceShift(rat, 1) * voterWeight(rat) * 6;
       if (mostApathetic && mostApathetic.apathy > 0 && mostApathetic.stance >= 0) {
         val += mostApathetic.baseVotes * 0.25 * (0.5 + mostApathetic.stance * 0.1) * 5;
       }
@@ -234,7 +281,7 @@
       const swing =
         effectiveStanceShift(office, 1) * voterWeight(office) +
         effectiveStanceShift(youth, 1) * voterWeight(youth);
-      score = 10 + swing * 7.5 + (engine.trust < 75 && !isLastTurn ? 5 : 2);
+      score = 11 + swing * 7.5 + (engine.trust < 75 && !isLastTurn ? 5 : 2);
     } else if (card.id === 'D14') {
       const grass = engine.getVoter('grassroots');
       const elder = engine.getVoter('elder');
@@ -242,11 +289,21 @@
         effectiveStanceShift(grass, 1) * voterWeight(grass) +
         effectiveStanceShift(elder, 1) * voterWeight(elder);
       const fogVal = (grass.fog > 0 ? 4 : 0) + (elder.fog > 0 ? 4 : 0);
-      score = 10 + swing * 7 + fogVal;
+      score = 11 + swing * 7 + fogVal;
     } else if (card.id === 'D15') {
       if (isLastTurn && engine.players.defender.ap <= 1) return -20;
-      const handNeed = engine.players.defender.hand.length <= 3 ? 16 : 9;
+      const handNeed = engine.players.defender.hand.length <= 3 ? 18 : 11;
       score = handNeed + (engine.trust < 75 ? 4 : 1);
+    } else if (card.id === 'D17') {
+      const sorted = engine.voters.slice().sort((a, b) => a.stance - b.stance);
+      const cnt = engine.trust >= 70 ? 3 : 2;
+      const gain = sorted.slice(0, cnt).reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
+      score = 11 + gain * 7 + (engine.trust >= 70 ? 12 : 4) + (engine.polarization >= 55 ? 5 : 0);
+    } else if (card.id === 'D20') {
+      const totalFog = engine.voters.reduce((a, v) => a + (v.fog > 0 ? 1 : 0), 0);
+      const totalApathy = engine.voters.reduce((a, v) => a + (v.apathy > 0 ? 1 : 0), 0);
+      const polarHeal = engine.polarization >= 50 ? 14 : 6;
+      score = 8 + totalFog * 4 + totalApathy * 4.5 + polarHeal;
     } else {
       const voter = engine.getVoter(targetId);
       if (!voter) return -100;
@@ -254,7 +311,7 @@
 
       if (card.id === 'D09') {
         if (voter.coerced) {
-          score = 52 + w * 4 + (engine.maxTurns - turn) * 4;
+          score = 54 + w * 4 + (engine.maxTurns - turn) * 4;
         } else {
           const swing = effectiveStanceShift(voter, 1) * w;
           score = 10 + swing * 6 + (!voter.shield && !isLastTurn ? 7 : 0);
@@ -264,6 +321,9 @@
         const shieldVal = voter.shield || isLastTurn ? 2 : 12 + w * 2;
         const fogVal = voter.fog * 4;
         score = 6 + gain + shieldVal + fogVal;
+      } else if (card.id === 'D18') {
+        const shieldVal = voter.shield || isLastTurn ? 3 : 12 + w * 2;
+        score = 10 + shieldVal + (engine.polarization >= 50 ? 5 : 2);
       } else if (card.id === 'D05') {
         const baseGain = 1 + (voter.stance < 0 ? 1 : 0) + (engine.trust >= 75 ? 1 : 0);
         const swing = effectiveStanceShift(voter, baseGain) * w;
@@ -273,7 +333,7 @@
         const rawGain = voter.id === 'elder' ? 2 : 1;
         const swing = effectiveStanceShift(voter, rawGain) * w;
         const apathyVal = voter.apathy > 0 && voter.stance >= 0 ? voter.baseVotes * 0.25 * 4 : voter.apathy * 2;
-        score = 8 + swing * 6.5 + apathyVal + voter.fog * 2.5;
+        score = 9 + swing * 6.5 + apathyVal + voter.fog * 2.5;
       } else if (card.id === 'D10') {
         const rawGain = 1 + (engine.trust >= 75 ? 1 : 0);
         const swing = effectiveStanceShift(voter, rawGain) * w;
@@ -283,10 +343,19 @@
         const swing = effectiveStanceShift(voter, rawGain) * w;
         const apathyVal = voter.apathy > 0 ? 5 : 0;
         score = 9 + swing * 6.5 + apathyVal + (engine.trust < 75 ? 3 : 1);
+      } else if (card.id === 'D22') {
+        const hasComboTag = tags.includes('factcheck') || tags.includes('repair');
+        const rawGain = hasComboTag ? 2 : 1;
+        const swing = effectiveStanceShift(voter, rawGain) * w;
+        score = 9 + swing * 7 + (voter.apathy > 0 ? 4 : 0) + (hasComboTag ? 8 : 0);
       }
     }
 
-    const apEfficiency = score / Math.max(1, card.cost * 0.72);
+    if (comboLv >= 1 && card.tags && (card.tags.includes('repair') || card.tags.includes('policy')) && (tags.includes('factcheck') || tags.includes('shield'))) {
+      score += 5;
+    }
+
+    const apEfficiency = score / Math.max(0.65, effectiveCost * 0.72);
     if (difficulty === 'standard') {
       return apEfficiency + (Math.random() * 10 - 5);
     }
@@ -304,7 +373,8 @@
     let best = null;
 
     player.hand.forEach((card, handIndex) => {
-      if (player.ap < card.cost) return;
+      const effectiveCost = engine.getEffectiveCardCost(side, card);
+      if (player.ap < effectiveCost) return;
 
       let targets = [null];
       if (card.targetType === 'voter') {
@@ -334,13 +404,13 @@
   function playFullAiTurn(engine, side, profileId, difficulty) {
     const actions = [];
     let guard = 0;
-    while (guard < 12) {
+    while (guard < 14) {
       guard++;
       const move = pickBestAction(engine, side, profileId, difficulty);
       if (!move) break;
       const res = engine.playCard(side, move.handIndex, move.targetId);
       if (!res.ok) break;
-      actions.push({ card: res.card, targetId: move.targetId, message: res.message });
+      actions.push({ card: res.card, targetId: move.targetId, message: res.message, fxEvents: res.fxEvents });
     }
     return actions;
   }

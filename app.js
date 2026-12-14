@@ -1,18 +1,9 @@
 (function () {
   'use strict';
 
-  const { CardsData, GameEngine, GameAI, OnlineClient } = window.MindTug;
+  const { CardsData, GameEngine, GameAI, OnlineClient, Sfx, CitySim } = window.MindTug;
 
   const NICKNAME_STORAGE_KEY = 'mindtug_nickname_v1';
-
-  const QUICK_CHAT_LINES = [
-    '這波風向不簡單！',
-    '查核來源了嗎？',
-    '差一點就被帶走了…',
-    '這手出得漂亮！',
-    '請稍等我想一下',
-    '選前最後衝刺！'
-  ];
 
   const OPPONENT_CAST = {
     manipulator: [
@@ -20,12 +11,20 @@
         name: '黑影頻率師',
         role: '匿名暗網・帽T耳機操盤手',
         avatar: 'assets/cutout-shadow-1.png',
+        idle: 'assets/cutout-shadow-1.png',
+        taunt: 'assets/live-shadow-taunt.png',
+        sulk: 'assets/live-shadow-sulk.png',
+        cast: 'assets/live-shadow-cast.png',
         intro: '「螢幕後面的鍵盤敲一下，整座城市的風向就會開始轉動…」'
       },
       {
         name: '無面操盤手',
         role: '高領風衣・紅線幕後操弄者',
         avatar: 'assets/cutout-shadow-2.png',
+        idle: 'assets/cutout-shadow-2.png',
+        taunt: 'assets/live-shadow-taunt.png',
+        sulk: 'assets/live-shadow-sulk.png',
+        cast: 'assets/live-shadow-cast.png',
         intro: '「每個人心裡都有裂縫，我只是負責把紅線接上去。」'
       }
     ],
@@ -34,15 +33,50 @@
         name: '民意改革派候選人',
         role: '公民陣營・查核簡報政治家',
         avatar: 'assets/cutout-politician-1.png',
+        idle: 'assets/cutout-politician-1.png',
+        taunt: 'assets/live-politician-taunt.png',
+        sulk: 'assets/live-politician-sulk.png',
+        cast: 'assets/live-politician-cast.png',
         intro: '「把原始資料與市政藍圖攤開來，市民自然看得出誰在說真話。」'
       },
       {
         name: '透明治理派候選人',
         role: '公民陣營・政策監督政治家',
         avatar: 'assets/cutout-politician-2.png',
+        idle: 'assets/cutout-politician-2.png',
+        taunt: 'assets/live-politician-taunt.png',
+        sulk: 'assets/live-politician-sulk.png',
+        cast: 'assets/live-politician-cast.png',
         intro: '「每一個數據都有出處，我們絕不讓謠言決定這座城市的未來。」'
       }
     ]
+  };
+
+  const MOOD_LINES = {
+    manipulator: {
+      taunt: [
+        '「哈哈，這群選民的風向早就抓在我手心裡啦！」',
+        '「看你手忙腳亂拆彈的樣子真有趣，懷疑的霧氣還多著呢！」',
+        '「演算法與耳語一出手，你還以為靠數據就能守住？」'
+      ],
+      sulk: [
+        '「切…怎麼一直被你查核擋掉，有夠煩！」',
+        '「別得意太早，後面還有一堆暗牌等著一口氣引爆…」',
+        '「嘖，這座城市的市民怎麼這麼冷靜…可惡！」'
+      ]
+    },
+    defender: {
+      taunt: [
+        '「所有事實與數據都攤在陽光下，你的把戲騙不了市民！」',
+        '「選民的眼睛可是雪亮的，每一條假線索我們都拆得掉！」',
+        '「多謝你的助攻，讓我們更看清透明治理的重要性！」'
+      ],
+      sulk: [
+        '「可惡…社會撕裂一直被拉高，大家冷靜聽我們說明啊！」',
+        '「唔…謠言擴散太快了，必須立刻守住防線止血！」',
+        '「別被假圖卡與情緒操弄帶偏了…拜託看清楚來源！」'
+      ]
+    }
   };
 
   const CARD_QUIPS = {
@@ -62,6 +96,12 @@
     M14: '「製造棄保與合縱耳語，把非對手的選票集中起來。」',
     M15: '「從宗親跟里長人脈切進去鬆動基層，誰還守得住？」',
     M16: '「讓兩邊基本盤正面對撞，中間理性派自然懶得進場！」',
+    M17: '「演算法同溫層一打開，腦袋裡的疑問就會越滾越大喔…」',
+    M18: '「兩邊帳號互換立場對罵，整個街道瞬間就會吵翻天！」',
+    M19: '「燈光音響開到最大！今晚就用激情把市政廣場點燃！」',
+    M20: '「猜猜這段幾可亂真的密室錄音檔，要花多少時間查證？」',
+    M21: '「洗版機器人全體上線，把熱搜榜全部推進最後引爆線！」',
+    M22: '「地下盤口一開出來，觀望的人自然會跟著風向搖擺！」',
     D01: '「提前打好認知防毒疫苗，假訊息一來就會自己破功。」',
     D02: '「先用 SIFT 查證原始時間軸與出處，絕不隨風起舞。」',
     D03: '「用清楚好懂的查核圖卡，把被剪斷的事實補齊！」',
@@ -77,7 +117,13 @@
     D13: '「用具體城市願景串起跨區正面洋流，擺脫無意義口水！」',
     D14: '「走進每個宮廟與鄰里據點面對面說明，比什麼網路戰都踏實。」',
     D15: '「集中資源與團隊協調，不內耗才能打出漂亮防禦。」',
-    D16: '「把人本交通、兒少與監督做好，才是最強的議會防腐劑！」'
+    D16: '「把人本交通、兒少與監督做好，才是最強的議會防腐劑！」',
+    D17: '「請所有關心這座城市的市民站出來！陽光廣場開講開始！」',
+    D18: '「直播連線教學媒體識讀，現場破解催眠話術！」',
+    D19: '「搶在最後一格引爆前精準拆彈！反擊時刻就是現在！」',
+    D20: '「把各派系請上公民圓桌，把對立火氣化成具體方案！」',
+    D21: '「AI 深偽鑑定掃描啟動！所有暗樁貼文全部現出原形！」',
+    D22: '「空戰直播加上街頭掃街車，雙線合擊全力拉票！」'
   };
 
   // 低信任（<40）反對／質疑政府小對話
@@ -191,6 +237,11 @@
     voterReactions: {}, // { voterId: { text, mood: 'anti'|'aware'|'shock', anim: 'happy'|'shocked', expiresAt } }
     atkSpeech: '「螢幕後面的鍵盤敲一下，整座城市的風向就會開始轉動…」',
     defSpeech: '「把原始來源與完整時間軸攤在桌上，謠言自然現形。」',
+    live: {
+      forceMood: null,
+      forcedUntil: 0,
+      lastAutoMood: 'idle'
+    },
     online: {
       client: null,
       connStatus: 'disconnected',
@@ -521,6 +572,7 @@
         renderLobby();
         renderChatPanel();
         renderWingTabs();
+        if (CitySim) CitySim.resetEntities();
         break;
       }
       case 'state_sync': {
@@ -536,6 +588,9 @@
           });
           state.prevLogCount = pub.logs.length;
           triggerTrustChatter(pub.trust);
+          if (pub.lastEvents && pub.lastEvents.length > 0) {
+            processFxEvents(pub.lastEvents, pub);
+          }
         } else {
           syncNewExplosionsFromLogs(pub);
         }
@@ -555,12 +610,19 @@
           updateSpeechBubble(msg.side, msg.card);
         }
         applyCardReaction(msg.side, msg.card, msg.targetId, msg.message || '', !!msg.hiddenTrack);
+        const pubNow = getCurrentPublicState();
+        if (msg.fxEvents && msg.fxEvents.length > 0 && pubNow) {
+          processFxEvents(msg.fxEvents, pubNow);
+        }
         render();
         break;
       }
       case 'turn_ended': {
         const pub = getCurrentPublicState();
         if (pub) triggerTrustChatter(pub.trust);
+        if (msg.fxEvents && msg.fxEvents.length > 0 && pub) {
+          processFxEvents(msg.fxEvents, pub);
+        }
         render();
         break;
       }
@@ -978,6 +1040,34 @@
       client.connect(undefined, state.online.myNickname);
     }
 
+    // 初始化 Web Audio 解鎖與音效切換按鈕、城市模擬引擎
+    document.addEventListener('pointerdown', () => {
+      if (Sfx) Sfx.unlock();
+    }, { once: true });
+
+    const sfxBtn = document.getElementById('sfx-toggle-btn');
+    if (sfxBtn && Sfx) {
+      const updateSfxLabel = () => {
+        sfxBtn.textContent = Sfx.isMuted() ? '🔇' : '🔊';
+        sfxBtn.title = Sfx.isMuted() ? '音效已靜音（點擊開啟）' : '音效已開啟（點擊靜音）';
+      };
+      updateSfxLabel();
+      sfxBtn.addEventListener('click', () => {
+        Sfx.toggleMute();
+        Sfx.unlock();
+        updateSfxLabel();
+      });
+    }
+
+    if (CitySim) {
+      CitySim.init({
+        npcLayer: document.getElementById('city-npc-layer'),
+        fxLayer: document.getElementById('city-fx-layer'),
+        plazaStage: document.getElementById('city-plaza-stage'),
+        chessStage: document.getElementById('city-chess-stage')
+      });
+    }
+
     // 2.5D 對家立繪滑鼠視差微傾
     document.addEventListener('mousemove', (e) => {
       const actor = document.getElementById('opp-actor-box');
@@ -1013,6 +1103,132 @@
     return state.engine ? state.engine.activeSide : 'defender';
   }
 
+  let cutinHideTimer = null;
+  function showCutInBanner(title, detail, side, badgeText) {
+    const banner = document.getElementById('cutin-banner');
+    const brush = document.getElementById('cutin-brush');
+    const badge = document.getElementById('cutin-badge');
+    const titleEl = document.getElementById('cutin-title');
+    const detailEl = document.getElementById('cutin-detail');
+    if (!banner || !brush) return;
+
+    badge.textContent = badgeText || 'TACTICAL CHAIN';
+    titleEl.textContent = title || '';
+    detailEl.textContent = detail || '';
+    brush.className = 'cutin-brush side-' + (side === 'defender' ? 'defender' : side === 'neutral' ? 'neutral' : 'manipulator');
+
+    banner.classList.remove('hidden');
+    brush.style.animation = 'none';
+    void brush.offsetWidth;
+    brush.style.animation = '';
+
+    clearTimeout(cutinHideTimer);
+    cutinHideTimer = setTimeout(() => {
+      banner.classList.add('hidden');
+    }, 2200);
+  }
+
+  function triggerScreenShake() {
+    const shell = document.getElementById('app-shell');
+    if (!shell) return;
+    shell.classList.remove('arena-shake');
+    void shell.offsetWidth;
+    shell.classList.add('arena-shake');
+  }
+
+  function triggerLiveAction(mood, customLine, durationMs) {
+    state.live.forceMood = mood;
+    state.live.forcedUntil = Date.now() + (durationMs || 2800);
+    const oppSide = getViewerSide() === 'defender' ? 'manipulator' : 'defender';
+    if (customLine) {
+      if (oppSide === 'manipulator') state.atkSpeech = customLine;
+      else state.defSpeech = customLine;
+    }
+  }
+
+  function processFxEvents(fxEvents, pub) {
+    if (!Array.isArray(fxEvents) || fxEvents.length === 0) return;
+    const viewer = getViewerSide();
+    const oppSide = viewer === 'defender' ? 'manipulator' : 'defender';
+    const cityName = pub && pub.city ? pub.city.name : '本市';
+
+    fxEvents.forEach((ev) => {
+      switch (ev.kind) {
+        case 'combo': {
+          showCutInBanner(ev.title, ev.detail, ev.side, `CHAIN x${Math.max(2, ev.comboLevel || 2)}`);
+          if (Sfx) Sfx.combo(ev.comboLevel || 2);
+          triggerScreenShake();
+          if (CitySim) CitySim.spawnFloatingPopup(ev.title, ev.side, 50, 32);
+          if (ev.side === viewer) {
+            const sulkLines = MOOD_LINES[oppSide].sulk;
+            triggerLiveAction('sulk', sulkLines[Math.floor(Math.random() * sulkLines.length)], 3400);
+          } else {
+            const tauntLines = MOOD_LINES[oppSide].taunt;
+            triggerLiveAction('taunt', tauntLines[Math.floor(Math.random() * tauntLines.length)], 3200);
+          }
+          break;
+        }
+        case 'rally': {
+          if (CitySim) CitySim.triggerRally(ev.side, cityName, ev.title);
+          if (Sfx) Sfx.rally();
+          showCutInBanner(ev.title, ev.detail, ev.side, '🎤 廣場大造勢！');
+          break;
+        }
+        case 'hypnosis': {
+          if (CitySim) CitySim.triggerHypnosis(ev.targetVoterId);
+          if (Sfx) Sfx.hypnosis();
+          break;
+        }
+        case 'awaken': {
+          if (CitySim) CitySim.triggerAwaken(ev.targetVoterId);
+          if (Sfx) Sfx.shieldCounter();
+          break;
+        }
+        case 'shield_counter': {
+          if (CitySim) CitySim.triggerAwaken(ev.targetVoterId);
+          if (Sfx) Sfx.shieldCounter();
+          showCutInBanner(ev.title, ev.detail, 'defender', '🛡️ COUNTER！');
+          if (oppSide === 'manipulator') {
+            triggerLiveAction('sulk', '「嘖！竟然剛好撞上清醒護盾…被反將一軍了！」', 3200);
+          }
+          break;
+        }
+        case 'polarization': {
+          if (CitySim) CitySim.triggerBrawl(2);
+          if (Sfx) Sfx.polarization();
+          triggerScreenShake();
+          showCutInBanner(ev.title, ev.detail, 'manipulator', '🔥 社會撕裂警報');
+          break;
+        }
+        case 'trap_jackpot': {
+          if (CitySim) CitySim.triggerBrawl(2);
+          if (Sfx) Sfx.explosion();
+          triggerScreenShake();
+          showCutInBanner(ev.title, ev.detail, 'manipulator', '🎣 JACKPOT！');
+          if (oppSide === 'manipulator') {
+            triggerLiveAction('taunt', '「哈哈哈哈！上鉤了！竟然自己刪掉市民抱怨！」', 3600);
+          } else {
+            triggerLiveAction('sulk', '「糟了…那居然是真實市民心聲，民調要反彈了…」', 3600);
+          }
+          break;
+        }
+        case 'explosion': {
+          if (CitySim) CitySim.triggerHypnosis(ev.targetVoterId);
+          if (Sfx) Sfx.explosion();
+          triggerScreenShake();
+          break;
+        }
+        case 'news': {
+          if (Sfx) Sfx.newsBanner();
+          showCutInBanner(ev.title, ev.detail, 'neutral', '📺 突發頭條新聞');
+          break;
+        }
+        default:
+          break;
+      }
+    });
+  }
+
   function triggerOppAnim(animType, emoteChar) {
     const actor = document.getElementById('opp-actor-box');
     const emote = document.getElementById('opp-emote');
@@ -1022,11 +1238,16 @@
     actor.classList.add(animType === 'shaken' ? 'opp-shaken' : 'opp-casting');
     emote.textContent = emoteChar || '⚡';
     emote.classList.remove('hidden');
+    if (animType === 'casting') {
+      triggerLiveAction('cast', null, 1300);
+    } else if (animType === 'shaken') {
+      triggerLiveAction('sulk', null, 2000);
+    }
     clearTimeout(actor._emoteTimer);
     actor._emoteTimer = setTimeout(() => {
       emote.classList.add('hidden');
       actor.classList.remove('opp-casting', 'opp-shaken');
-    }, 950);
+    }, 1050);
   }
 
   function updateSpeechBubble(side, card) {
@@ -1089,6 +1310,7 @@
     }
 
     if (isHiddenTrack) {
+      if (Sfx) Sfx.cardPlay(side);
       if (targetId) {
         setVoterReaction(targetId, '咦？群組突然出現一則怪貼文，是真的嗎…', 'shock', 'shocked');
       }
@@ -1096,6 +1318,7 @@
     }
 
     if (!card) return;
+    if (Sfx) Sfx.cardPlay(side);
 
     if (side === 'manipulator') {
       if (card.goesToTrack && targetId) {
@@ -1123,6 +1346,16 @@
         setVoterReaction(targetId, '地方樁腳好像在私下動搖了…', 'shock', 'shocked');
       } else if (card.id === 'M16') {
         setVoterReaction('rational', '兩邊互撞成這樣，理性討論空間沒了…', 'anti', 'shocked');
+      } else if (card.id === 'M17' && targetId) {
+        setVoterReaction(targetId, '只看到同溫層的貼文…越看越焦慮！', 'shock', 'shocked');
+      } else if (card.id === 'M18' && targetId) {
+        setVoterReaction(targetId, '留言區吵翻天了！到底是誰帶頭鬧事？！', 'anti', 'shocked');
+      } else if (card.id === 'M19' && targetId) {
+        setVoterReaction(targetId, '造勢晚會現場火氣超大！群眾都被點燃了！', 'anti', 'shocked');
+      } else if (card.id === 'M21') {
+        setVoterReaction('youth', '怎麼熱搜榜突然全被同一批貼文洗滿了？！', 'shock', 'shocked');
+      } else if (card.id === 'M22' && targetId) {
+        setVoterReaction(targetId, '聽說地下盤口風向變了，真的假的？', 'shock', 'shocked');
       } else if (card.id === 'M12') {
         const pubNow = getCurrentPublicState();
         if (pubNow) {
@@ -1172,6 +1405,19 @@
       } else if (card.id === 'D14') {
         setVoterReaction('grassroots', '親自走進宮廟跟鄰里說明，最有誠意！', 'aware', 'happy');
         setVoterReaction('elder', '面對面講清楚，我們老人家才聽得懂啦！', 'aware', 'happy');
+      } else if (card.id === 'D17') {
+        setVoterReaction('office', '萬人廣場政見會氣氛超正向！', 'aware', 'happy');
+        setVoterReaction('rational', '看到這麼多理性市民聚集，安心多了！', 'aware', 'happy');
+      } else if (card.id === 'D18' && targetId) {
+        setVoterReaction(targetId, '看完直播識讀教學，腦袋瞬間清醒！', 'aware', 'happy');
+      } else if (card.id === 'D19') {
+        setVoterReaction('rational', '在引爆前夕精準拆彈！太漂亮了！', 'aware', 'happy');
+      } else if (card.id === 'D20') {
+        setVoterReaction('office', '各派系坐下來圓桌對話，火氣終於降下來了。', 'aware', 'happy');
+      } else if (card.id === 'D21') {
+        setVoterReaction('rational', 'AI 鑑定把幕後暗樁貼文一次揭露出來了！', 'aware', 'happy');
+      } else if (card.id === 'D22' && targetId) {
+        setVoterReaction(targetId, '掃街車跟直播雙管齊下，很有感！', 'aware', 'happy');
       }
     }
   }
@@ -1238,7 +1484,9 @@
       state.prevStances[v.id] = v.stance;
     });
     pickRandomOpponents();
+    state.live = { forceMood: null, forcedUntil: 0, lastAutoMood: 'idle' };
     triggerTrustChatter(state.engine.trust);
+    if (CitySim) CitySim.resetEntities();
     renderWingTabs();
     render();
     checkAndRunAiTurn();
@@ -1256,7 +1504,7 @@
     state.aiBusy = true;
     render();
 
-    const stepDelay = 720;
+    const stepDelay = 950;
     function stepAi() {
       if (!state.engine || state.engine.gameOver) {
         state.aiBusy = false;
@@ -1269,6 +1517,7 @@
         if (res.ok) {
           updateSpeechBubble(active, res.card);
           applyCardReaction(active, res.card, move.targetId, res.message);
+          processFxEvents(res.fxEvents, state.engine.getPublicState(getViewerSide()));
         }
         syncNewExplosionsFromLogs();
         render();
@@ -1279,17 +1528,20 @@
           const endRes = state.engine.endSideTurn();
           syncNewExplosionsFromLogs();
           triggerTrustChatter(state.engine.trust);
+          if (endRes.fxEvents) {
+            processFxEvents(endRes.fxEvents, state.engine.getPublicState(getViewerSide()));
+          }
           render();
           if (endRes.gameOver) {
             showResultModal();
           } else {
             checkAndRunAiTurn();
           }
-        }, 450);
+        }, 550);
       }
     }
 
-    setTimeout(stepAi, 560);
+    setTimeout(stepAi, 620);
   }
 
   function handleEndTurn() {
@@ -1308,6 +1560,9 @@
     const res = state.engine.endSideTurn();
     syncNewExplosionsFromLogs();
     triggerTrustChatter(state.engine.trust);
+    if (res.fxEvents) {
+      processFxEvents(res.fxEvents, state.engine.getPublicState(getViewerSide()));
+    }
 
     if (res.gameOver) {
       render();
@@ -1332,7 +1587,11 @@
     if (!pub) return;
     const viewer = getViewerSide();
     const card = pub.players[viewer].hand[handIndex];
-    if (!card || pub.players[viewer].ap < card.cost) return;
+    const effectiveCost =
+      viewer === 'defender' && pub.nextDefCostDiscount > 0
+        ? Math.max(0, card.cost - pub.nextDefCostDiscount)
+        : card ? card.cost : 0;
+    if (!card || pub.players[viewer].ap < effectiveCost) return;
 
     if (card.targetType === 'none') {
       state.selectedHandIdx = null;
@@ -1349,6 +1608,7 @@
       if (res.ok) {
         updateSpeechBubble(viewer, res.card);
         applyCardReaction(viewer, res.card, null, res.message);
+        processFxEvents(res.fxEvents, state.engine.getPublicState(viewer));
         syncNewExplosionsFromLogs();
       }
       render();
@@ -1391,6 +1651,7 @@
     if (res.ok) {
       updateSpeechBubble(viewer, res.card);
       applyCardReaction(viewer, res.card, targetId, res.message);
+      processFxEvents(res.fxEvents, state.engine.getPublicState(viewer));
       syncNewExplosionsFromLogs();
       render();
     }
@@ -1431,6 +1692,35 @@
 
     updateRematchUI();
     resultModal.classList.remove('hidden');
+    if (Sfx) {
+      const won = winSide === getViewerSide();
+      Sfx.victory(won);
+    }
+  }
+
+  function canTriggerComboPreview(card, pub, viewer) {
+    if (!card || !pub) return false;
+    const tags = pub.playedTags || [];
+    const comboLv = pub.comboCount || 0;
+    const polar = pub.polarization != null ? pub.polarization : 25;
+
+    if (viewer === 'manipulator') {
+      if (comboLv >= 1 && card.isHypnosis && (tags.includes('fog') || tags.includes('hypnosis'))) return true;
+      if (comboLv >= 1 && polar >= 55 && card.tags && card.tags.includes('polarize')) return true;
+      if (card.id === 'M12' && pub.voters.reduce((a, v) => a + (v.shield ? 0 : v.fog), 0) >= 3) return true;
+      if (card.id === 'M19' && polar >= 50) return true;
+      if (card.id === 'M17' && pub.voters.some((v) => v.fog > 0)) return true;
+      if (card.id === 'M22' && pub.votes.atkVotes < pub.votes.defVotes) return true;
+      return false;
+    } else {
+      if (card.tags && card.tags.includes('shield') && (tags.includes('factcheck') || pub.voters.some((v) => v.fog > 0))) return true;
+      if (comboLv >= 1 && card.tags && (card.tags.includes('repair') || card.tags.includes('policy')) && (tags.includes('factcheck') || tags.includes('shield'))) return true;
+      if (card.isRally && (pub.trust >= 70 || tags.includes('factcheck') || tags.includes('repair'))) return true;
+      if ((card.id === 'D02' || card.id === 'D03' || card.id === 'D19') && pub.track.some((t) => t.stage === 2)) return true;
+      if (card.id === 'D09' && pub.voters.some((v) => v.coerced)) return true;
+      if (card.id === 'D22' && (tags.includes('factcheck') || tags.includes('repair'))) return true;
+      return false;
+    }
   }
 
   function render() {
@@ -1508,6 +1798,41 @@
     }
     trustMeterEl.title = `【信任存摺：${pub.trust} / 100（開局 55）】\n• >= 75 高公信紅利：D05 科學闢謠、D10 有感政見額外 +1 立場\n• < 30 公信危機：D03 查核回復信任降為 +1，D06 透明簡報僅能拉動 1 個群體`;
 
+    // 社會撕裂度量表
+    const polarVal = pub.polarization != null ? pub.polarization : 25;
+    const polarEl = document.getElementById('polar-pill');
+    const polarTagEl = document.getElementById('polar-status-tag');
+    const polarFillEl = document.getElementById('polar-bar-fill');
+    const polarMeterEl = document.getElementById('polar-meter');
+    if (polarEl && polarTagEl && polarFillEl) {
+      polarEl.textContent = `社會撕裂：${polarVal} / 100`;
+      polarFillEl.style.width = `${polarVal}%`;
+      if (polarVal >= 75) {
+        polarEl.style.color = 'var(--atk-ink)';
+        polarFillEl.style.background = 'var(--atk-ink)';
+        polarTagEl.textContent = '極度撕裂！';
+        polarTagEl.className = 'trust-status-tag low';
+      } else if (polarVal >= 45) {
+        polarEl.style.color = 'var(--amber-ink)';
+        polarFillEl.style.background = 'var(--amber-ink)';
+        polarTagEl.textContent = '街頭吵架中';
+        polarTagEl.className = 'trust-status-tag';
+      } else if (polarVal <= 25) {
+        polarEl.style.color = 'var(--def-ink)';
+        polarFillEl.style.background = 'var(--def-ink)';
+        polarTagEl.textContent = '公民和解';
+        polarTagEl.className = 'trust-status-tag high';
+      } else {
+        polarEl.style.color = 'var(--paper-cream)';
+        polarFillEl.style.background = 'var(--amber-ink)';
+        polarTagEl.textContent = '對立平穩';
+        polarTagEl.className = 'trust-status-tag';
+      }
+      if (polarMeterEl) {
+        polarMeterEl.title = `【社會撕裂度：${polarVal} / 100（開局 25）】\n• >= 45：城市街頭紅藍 NPC 面對面互嗆吵架\n• >= 75：【🔥 社會大撕裂】理性派 +1 冷感、操弄方抽 1 牌\n• <= 25：【🌈 公民大和解】防禦方信任 +8、全場清 1 層霧氣`;
+      }
+    }
+
     const banner = document.getElementById('event-banner');
     if (pub.turnEvent) {
       banner.classList.remove('hidden');
@@ -1516,13 +1841,80 @@
       banner.classList.add('hidden');
     }
 
-    // 對家 2.5D 去背席位
+    // 對家 2D Live 多動作動態席位（依優勢/劣勢/出招自動切換立繪與語錄）
     const oppSeat = document.getElementById('opponent-seat');
+    const oppActorBox = document.getElementById('opp-actor-box');
     const oppPersona = state.oppPersona[oppSide];
     const oppInfo = pub.players[oppSide];
+    const myTotalVotes = viewer === 'defender' ? pub.votes.defVotes : pub.votes.atkVotes;
+    const oppTotalVotes = viewer === 'defender' ? pub.votes.atkVotes : pub.votes.defVotes;
+    const voteDiff = oppTotalVotes - myTotalVotes;
+
+    let activeMood = 'idle';
+    if (Date.now() < state.live.forcedUntil && state.live.forceMood) {
+      activeMood = state.live.forceMood;
+    } else if (voteDiff >= 6) {
+      activeMood = 'taunt';
+      if (state.live.lastAutoMood !== 'taunt') {
+        const lines = MOOD_LINES[oppSide].taunt;
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        if (oppSide === 'manipulator') state.atkSpeech = line;
+        else state.defSpeech = line;
+      }
+      state.live.lastAutoMood = 'taunt';
+    } else if (voteDiff <= -6) {
+      activeMood = 'sulk';
+      if (state.live.lastAutoMood !== 'sulk') {
+        const lines = MOOD_LINES[oppSide].sulk;
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        if (oppSide === 'manipulator') state.atkSpeech = line;
+        else state.defSpeech = line;
+      }
+      state.live.lastAutoMood = 'sulk';
+    } else {
+      state.live.lastAutoMood = 'idle';
+    }
+
     oppSeat.className =
       'opponent-stage side-' + oppSide + (pub.activeSide === oppSide && !pub.gameOver ? ' opp-acting' : '');
-    document.getElementById('opp-avatar').src = oppPersona.avatar;
+    if (oppActorBox) {
+      oppActorBox.classList.remove('mood-idle', 'mood-taunt', 'mood-sulk', 'mood-cast');
+      oppActorBox.classList.add('mood-' + activeMood);
+    }
+
+    const avatarImg = document.getElementById('opp-avatar');
+    const targetSrc = oppPersona[activeMood] || oppPersona.avatar;
+    if (avatarImg.getAttribute('src') !== targetSrc) {
+      avatarImg.src = targetSrc;
+    }
+
+    const moodBadgeEl = document.getElementById('opp-mood-badge');
+    const moodFxEl = document.getElementById('opp-mood-fx');
+    if (moodBadgeEl) {
+      moodBadgeEl.className = 'opp-mood-badge ' + activeMood;
+      moodBadgeEl.textContent =
+        activeMood === 'taunt'
+          ? '😏 優勢嘲諷中'
+          : activeMood === 'sulk'
+          ? '💢 劣勢生悶氣'
+          : activeMood === 'cast'
+          ? '⚡ 發動戰術中'
+          : '👀 觀察局勢';
+    }
+    if (moodFxEl) {
+      moodFxEl.textContent =
+        activeMood === 'taunt' ? '😏✨' : activeMood === 'sulk' ? '💢💦' : activeMood === 'cast' ? '⚡🔥' : '';
+    }
+
+    const comboStandee = document.getElementById('combo-counter-card');
+    if (comboStandee) {
+      if ((pub.comboCount || 0) >= 2) {
+        comboStandee.classList.remove('hidden');
+        comboStandee.textContent = `CHAIN x${pub.comboCount}`;
+      } else {
+        comboStandee.classList.add('hidden');
+      }
+    }
     document.getElementById('opp-name').textContent =
       state.mode === 'online' ? `${oppPersona.name}｜${state.online.oppNickname}` : oppPersona.name;
 
@@ -1567,6 +1959,10 @@
     const activePlayer = pub.players[viewer];
     const selectedCard =
       humanCanAct && state.selectedHandIdx !== null ? activePlayer.hand[state.selectedHandIdx] : null;
+
+    if (CitySim) {
+      CitySim.updateWorldState(pub, viewer, !!(selectedCard && selectedCard.targetType === 'voter'));
+    }
 
     // 橫向 1 -> 2 -> 3 💥 謠言擴散進度軌
     const s1 = document.getElementById('track-stage-1');
@@ -1748,7 +2144,13 @@
     const count = activePlayer.hand.length;
     activePlayer.hand.forEach((card, idx) => {
       const noTrackTarget = card.targetType === 'track' && pub.track.length === 0;
-      const disabled = !humanCanAct || activePlayer.ap < card.cost || noTrackTarget;
+      const effectiveCost =
+        viewer === 'defender' && pub.nextDefCostDiscount > 0
+          ? Math.max(0, card.cost - pub.nextDefCostDiscount)
+          : card.cost;
+      const isDiscounted = effectiveCost < card.cost;
+      const disabled = !humanCanAct || activePlayer.ap < effectiveCost || noTrackTarget;
+      const willCombo = canTriggerComboPreview(card, pub, viewer);
 
       const offset = idx - (count - 1) / 2;
       const rot = offset * 4.5;
@@ -1759,6 +2161,7 @@
         'hand-card ' +
         (viewer === 'manipulator' ? 'side-manipulator' : 'side-defender') +
         (disabled ? ' disabled' : '') +
+        (willCombo && !disabled ? ' can-combo' : '') +
         (state.selectedHandIdx === idx ? ' selected' : '');
       div.style.setProperty('--fan-rot', `${rot.toFixed(2)}deg`);
       div.style.setProperty('--fan-y', `${dropY.toFixed(1)}px`);
@@ -1767,8 +2170,11 @@
       div.innerHTML = `
         <div>
           <div class="card-top">
-            <span class="card-code">${card.code}</span>
-            <span class="card-cost">${card.cost}</span>
+            <div>
+              <span class="card-code">${card.code}</span>
+              ${willCombo ? '<span class="card-combo-tag">⚡連鎖</span>' : ''}
+            </div>
+            <span class="card-cost${isDiscounted ? ' discounted' : ''}" title="${isDiscounted ? `原價 ${card.cost}，聯防減費為 ${effectiveCost}` : ''}">${effectiveCost}</span>
           </div>
           <div class="card-name">${card.name}</div>
           <div class="card-desc">${card.description}</div>
@@ -1778,6 +2184,9 @@
         </div>
       `;
       if (!disabled) {
+        div.addEventListener('mouseenter', () => {
+          if (Sfx) Sfx.hover();
+        });
         div.addEventListener('click', () => handleCardClick(idx));
       }
       handGrid.appendChild(div);
