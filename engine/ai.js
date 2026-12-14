@@ -78,6 +78,16 @@
       if (youth.apathy < 3 && youth.stance > 0) swing += youth.baseVotes * 0.08;
       const trustDrop = engine.trust >= 75 || engine.trust <= 38 ? 6 : 3;
       score = 14 + swing * 6 + trustDrop;
+    } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 26 >= 50 ? 10 : 3;
+      score = 18 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 26 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
     } else {
       const voter = engine.getVoter(targetId);
       if (!voter) return -100;
@@ -122,7 +132,16 @@
         const rawPen = voter.id === 'elder' || voter.id === 'grassroots' ? -2 : -1;
         score = 8 + (voter.shield ? 6 : effectiveStanceShift(voter, rawPen) * w * 6.5);
       } else if (card.id === 'M25') {
-        score = 10 + (voter.shield ? 5 : effectiveStanceShift(voter, -2) * w * 6.5) + (engine.polarization >= 50 ? 4 : 1);
+        score = 11 + (voter.shield ? 5 : effectiveStanceShift(voter, -2) * w * 6.5) + (engine.polarization >= 50 ? 4 : 1) + 4;
+      } else if (card.id === 'M27') {
+        const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+        const shift = oppDirty >= 25 ? -2 : -1;
+        const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+        score = 11 + (voter.shield ? 5 : effectiveStanceShift(voter, shift) * w * 6.5) + (hasScaleCard ? 6 : 2) + (oppDirty + 20 >= 75 ? 12 : 0);
+      } else if (card.id === 'M29') {
+        const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+        const shift = oppDirt >= 45 ? -3 : oppDirt >= 20 ? -2 : -1;
+        score = 10 + (voter.shield ? 4 : effectiveStanceShift(voter, shift) * w * 6.5) + (oppDirt >= 45 ? 13 : oppDirt >= 20 ? 7 : -2);
       } else if (card.id === 'IM_EXE') {
         const shiftVal = voter.shield ? 7 : effectiveStanceShift(voter, -2) * w * 6.5;
         score = 12 + shiftVal + (isLastTurn ? 0 : 9);
@@ -149,7 +168,17 @@
         const trackCount = engine.track.length;
         if (isLastTurn) {
           score = effectiveStanceShift(voter, -1) * w * 5;
-        } else {
+        } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
+      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else {
           score = (trackCount >= 1 ? 16 : 9) + effectiveStanceShift(voter, -1) * w * 3;
         }
       } else if (card.goesToTrack) {
@@ -173,7 +202,17 @@
           score = 14 + w * 2;
         } else if (voter.shield) {
           score = 6 + immediateVal;
-        } else {
+        } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
+      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else {
           const swingVal = effectiveStanceShift(voter, -expectedShift) * w * 5.2;
           const stageMult = entryStage === 2 ? 1.28 : 0.88;
           const trustVal = card.id === 'M09' || card.id === 'M20' ? 6 : card.id === 'M01' || card.id === 'M05' ? 4 : 0;
@@ -256,7 +295,17 @@
         if (looksLikeLure) {
           const v = engine.getVoter(item.targetVoterId);
           score = 19 + effectiveStanceShift(v, 1) * voterWeight(v) * 6 + 6;
-        } else {
+        } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
+      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else {
           score = 10 + estimateTrackThreat(engine, item) + (item.stage === 2 ? 7 : 4);
         }
       } else if (card.id === 'D19') {
@@ -272,7 +321,17 @@
         const threat = estimateTrackThreat(engine, item);
         if (item.stage === 2 && threat >= 22 && engine.trust >= 25) {
           score = 6 + threat - 5;
-        } else {
+        } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
+      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else {
           return -25;
         }
       }
@@ -331,12 +390,32 @@
       const oppDirty = engine.dirt ? engine.dirt.manipulator || 0 : 0;
       if (oppDirty >= 35) {
         score = isLastTurn ? 14 : 28;
-      } else {
+      } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
+      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else {
         score = 10 + engine.voters.filter((v) => v.fog > 0).length * 3;
       }
     } else if (card.id === 'D26') {
       const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
-      score = (myDirt >= 25 ? 24 : 11) + (engine.trust < 75 ? 6 : 2) + (engine.polarization >= 45 ? 4 : 0);
+      score = (myDirt >= 25 ? 20 : 9) + (engine.trust < 75 ? 4 : 1) + (engine.polarization >= 45 ? 4 : 0);
+    } else if (card.id === 'D27') {
+      const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const oppDirt = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+      score = (myDirt >= 25 ? 19 : 9) + (oppDirt + 12 >= 75 ? 11 : 3) + (engine.trust < 75 ? 2 : 1);
+    } else if (card.id === 'D30') {
+      const oppDirt = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+      const count = oppDirt >= 70 ? 5 : oppDirt >= 45 ? 3 : 2;
+      const sorted = engine.voters.slice().sort((a, b) => a.stance - b.stance);
+      const gain = sorted.slice(0, count).reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
+      score = 8 + gain * 6.5 + (oppDirt >= 45 ? 6 : 0) + (oppDirt >= 70 ? 14 : 0);
     } else if (card.id === 'ID_LEG') {
       const unshielded = engine.voters.filter((v) => !v.shield).length;
       score = 14 + Math.min(2, unshielded) * 7 + (engine.trust < 75 ? 6 : 2);
@@ -356,7 +435,17 @@
       if (card.id === 'D09') {
         if (voter.coerced) {
           score = 54 + w * 4 + (engine.maxTurns - turn) * 4;
-        } else {
+        } else if (card.id === 'M28') {
+      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
+      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
+      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
+    } else if (card.id === 'M30') {
+      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+      const avgWeight = 2.0;
+      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else {
           const swing = effectiveStanceShift(voter, 1) * w;
           score = 10 + swing * 6 + (!voter.shield && !isLastTurn ? 7 : 0);
         }
@@ -394,12 +483,20 @@
         score = 9 + swing * 7 + (voter.apathy > 0 ? 4 : 0) + (hasComboTag ? 8 : 0);
       } else if (card.id === 'D23') {
         const oppDirty = engine.dirt && engine.dirt.manipulator >= 40;
-        const gain = oppDirty ? 3 : 2;
-        score = 10 + effectiveStanceShift(voter, gain) * w * 7 + voter.fog * 3 + (oppDirty ? 6 : 0);
+        const gain = oppDirty ? 2 : 1;
+        score = 8 + effectiveStanceShift(voter, gain) * w * 6.5 + voter.fog * 3 + (oppDirty ? 5 : 0);
       } else if (card.id === 'D25') {
         const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
         if (myDirt + 20 >= 70) score = -12;
         else score = 7 + effectiveStanceShift(voter, 2) * w * 6.2;
+      } else if (card.id === 'D28') {
+        const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+        const oppDirt = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+        score = 8 + effectiveStanceShift(voter, 1) * w * 6.2 + (myDirt >= 20 ? 9 : 3) + (oppDirt + 14 >= 75 ? 11 : 4);
+      } else if (card.id === 'D29') {
+        const oppDirt = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+        const gain = oppDirt >= 60 ? 3 : oppDirt >= 35 ? 2 : 1;
+        score = 8 + effectiveStanceShift(voter, gain) * w * 6.8 + (oppDirt >= 60 ? 15 : oppDirt >= 35 ? 5 : -3);
       } else if (card.id === 'ID_LOC') {
         score = 13 + effectiveStanceShift(voter, 2) * w * 7 + (voter.apathy > 0 ? 4 : 0);
       }

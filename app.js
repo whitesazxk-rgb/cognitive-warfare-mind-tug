@@ -2600,6 +2600,8 @@
     const handGrid = document.getElementById('hand-grid');
     handGrid.innerHTML = '';
     const count = activePlayer.hand.length;
+    const oppSideKey = viewer === 'manipulator' ? 'defender' : 'manipulator';
+    const oppDirtNow = (pub.dirt && pub.dirt[oppSideKey]) || 0;
     activePlayer.hand.forEach((card, idx) => {
       const noTrackTarget = card.targetType === 'track' && pub.track.length === 0;
       const effectiveCost =
@@ -2609,6 +2611,7 @@
       const isDiscounted = effectiveCost < card.cost;
       const disabled = !humanCanAct || activePlayer.ap < effectiveCost || noTrackTarget;
       const willCombo = canTriggerComboPreview(card, pub, viewer);
+      const dirtBoostActive = card.dirtScale === 'opp' && oppDirtNow >= (card.dirtThreshold || 30);
 
       const offset = idx - (count - 1) / 2;
       const rot = offset * 4.5;
@@ -2619,6 +2622,7 @@
         'hand-card ' +
         (viewer === 'manipulator' ? 'side-manipulator' : 'side-defender') +
         (card.isInstitution ? ' is-institution' : '') +
+        (dirtBoostActive && !disabled ? ' dirt-boosted' : '') +
         (disabled ? ' disabled' : '') +
         (willCombo && !disabled ? ' can-combo' : '') +
         (state.selectedHandIdx === idx ? ' selected' : '');
@@ -2633,6 +2637,9 @@
               <span class="card-code">${card.code}</span>
               ${willCombo ? '<span class="card-combo-tag">⚡連鎖</span>' : ''}
               ${card.dirtGain ? `<span class="card-dirt-tag">💩+${card.dirtGain}</span>` : ''}
+              ${card.oppDirtGain ? `<span class="card-opp-dirt-tag">🎯敵汙+${card.oppDirtGain}</span>` : ''}
+              ${card.selfDirtDelta < 0 ? `<span class="card-clean-tag">🧼自汙${card.selfDirtDelta}</span>` : ''}
+              ${card.dirtScale === 'opp' ? `<span class="card-dirt-boost${dirtBoostActive ? ' active' : ''}">${dirtBoostActive ? '🔥髒汙增幅!' : '💩髒汙增幅'}</span>` : ''}
             </div>
             <span class="card-cost${isDiscounted ? ' discounted' : ''}" title="${isDiscounted ? `原價 ${card.cost}，聯防減費為 ${effectiveCost}` : ''}">${effectiveCost}</span>
           </div>

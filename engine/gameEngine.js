@@ -447,6 +447,7 @@
           if (!res.blocked) {
             this.trust = clamp(this.trust - 10, 0, 100);
             this.adjustPolarization(18, 'manipulator');
+            this.adjustDirt('defender', card.oppDirtGain || 22);
           }
           break;
         }
@@ -539,11 +540,12 @@
           if (swingTarget) {
             this.shiftStance(swingTarget, dSide === 'manipulator' ? 1 : -1, { canBeShielded: false });
             this.trust = clamp(this.trust - 8, 0, 100);
-            this.addLog(`【🤢 髒汙公憤反噬！】${pName} 髒汙破 ${dVal}！${swingTarget.name} 反感倒戈 1 格、信任 -8！`);
+            this.adjustDirt(dSide, -20);
+            this.addLog(`【🤢 髒汙公憤反噬！】${pName} 髒汙破 ${dVal}！${swingTarget.name} 反感倒戈 1 格、信任 -8（公憤宣洩後髒汙 -20）！`);
             this.pushFxEvent({
               kind: 'dirt_backlash',
               title: `🤢 ${pName} 髒汙破表反噬！`,
-              detail: `惡意抹黑惹怒選民！${swingTarget.name} 倒戈 1 格、信任 -8！`,
+              detail: `惡意抹黑惹怒選民！${swingTarget.name} 倒戈 1 格、信任 -8（髒汙 -20）！`,
               side: dSide === 'manipulator' ? 'defender' : 'manipulator',
               targetVoterId: swingTarget.id
             });
@@ -848,21 +850,21 @@
           this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
         } else if (card.id === 'M23') {
           this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
-          this.adjustDirt('manipulator', card.dirtGain || 18);
+          this.adjustDirt('manipulator', card.dirtGain || 12);
           this.pushFxEvent({
             kind: 'bribe',
             title: '💸 空頭支票：普發兩萬大紅包！',
-            detail: `${voter.name} 動搖 -2 立場，選戰髒汙 +18！`,
+            detail: `${voter.name} 動搖 -2 立場，選戰髒汙 +${card.dirtGain || 12}！`,
             side: 'manipulator',
             targetVoterId: voter.id,
             isSecretTrack: true
           });
         } else if (card.id === 'M26') {
-          this.adjustDirt('manipulator', card.dirtGain || 25);
+          this.adjustDirt('manipulator', card.dirtGain || 12);
           this.pushFxEvent({
             kind: 'mud_attack',
             title: '💩 合成醜照抹黑戰！',
-            detail: '惡毒人身攻擊圖卡擴散中，選戰髒汙 +25！',
+            detail: `惡毒人身攻擊圖卡擴散中，選戰髒汙 +${card.dirtGain || 12}！`,
             side: 'manipulator',
             targetVoterId: voter.id,
             isSecretTrack: true
@@ -1076,9 +1078,9 @@
           const voter = this.getVoter(targetId);
           const penalty = voter.id === 'elder' || voter.id === 'grassroots' ? -2 : -1;
           this.shiftStance(voter, penalty, { canBeShielded: true, sourceName: card.name });
-          this.adjustDirt('manipulator', card.dirtGain || 14);
-          this.pushFxEvent({ kind: 'bribe', title: '🪙 走路工與幽靈餐會綁樁！', detail: `${voter.name} 立場 ${penalty}，髒汙 +14！`, side: 'manipulator', targetVoterId: voter.id });
-          const msg = `抹黑候選人打出「${card.name}」，${voter.name} 立場 ${penalty}，自身髒汙 +14！`;
+          this.adjustDirt('manipulator', card.dirtGain || 10);
+          this.pushFxEvent({ kind: 'bribe', title: '🪙 走路工與幽靈餐會綁樁！', detail: `${voter.name} 立場 ${penalty}，髒汙 +10！`, side: 'manipulator', targetVoterId: voter.id });
+          const msg = `抹黑候選人打出「${card.name}」，${voter.name} 立場 ${penalty}，自身髒汙 +10！`;
           this.addLog(msg);
           return msg;
         }
@@ -1086,9 +1088,80 @@
           const voter = this.getVoter(targetId);
           this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
           this.adjustPolarization(16, 'manipulator');
-          this.adjustDirt('manipulator', card.dirtGain || 22);
-          this.pushFxEvent({ kind: 'mud_attack', title: '💩 惡意人身攻擊抹黑！', detail: `${voter.name} 立場 -2、撕裂 +16、髒汙 +22！`, side: 'manipulator', targetVoterId: voter.id });
-          const msg = `抹黑候選人發動「${card.name}」：${voter.name} -2 立場、撕裂 +16、自身髒汙 +22！`;
+          this.adjustDirt('manipulator', card.dirtGain || 10);
+          this.adjustDirt('defender', card.oppDirtGain || 16);
+          this.pushFxEvent({ kind: 'mud_attack', title: '💩 惡意人身攻擊抹黑！', detail: `${voter.name} 立場 -2、對方髒汙 +16、撕裂 +16！`, side: 'manipulator', targetVoterId: voter.id });
+          const msg = `抹黑候選人發動「${card.name}」：${voter.name} -2 立場、陽光方髒汙 +16、撕裂 +16、自身髒汙 +10！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M27': {
+          const voter = this.getVoter(targetId);
+          const oppDirty = (this.dirt.defender || 0) >= 25;
+          const shift = oppDirty ? -2 : -1;
+          this.shiftStance(voter, shift, { canBeShielded: true, sourceName: card.name });
+          this.adjustDirt('defender', card.oppDirtGain || 22);
+          this.adjustDirt('manipulator', card.dirtGain || 4);
+          this.pushFxEvent({ kind: 'mud_attack', title: '🕳️ 匿名黑函潑髒水！', detail: `陽光方髒汙 +22！${voter.name} 立場 ${shift}！`, side: 'manipulator', targetVoterId: voter.id });
+          const msg = `抹黑候選人發出「${card.name}」：陽光方髒汙 +22、${voter.name} ${shift} 立場${oppDirty ? '（對方高髒汙追加重創）' : ''}、自身髒汙 +4！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M28': {
+          const picked = shuffle(this.voters)[0];
+          if (picked) this.shiftStance(picked, -1, { canBeShielded: true, sourceName: card.name });
+          this.adjustDirt('defender', card.oppDirtGain || 26);
+          this.trust = clamp(this.trust - 6, 0, 100);
+          this.adjustPolarization(12, 'manipulator');
+          this.adjustDirt('manipulator', card.dirtGain || 5);
+          this.pushFxEvent({ kind: 'mud_attack', title: '📸 移花接木潑髒水！', detail: `影射密會建商！陽光方髒汙 +26、${picked ? picked.name : '選民'} -1 立場！`, side: 'manipulator', targetVoterId: picked ? picked.id : null });
+          const msg = `抹黑候選人發動「${card.name}」：陽光方髒汙 +26、${picked ? picked.name : '選民'} -1 立場、信任 -6、撕裂 +12、自身髒汙 +5！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M29': {
+          const voter = this.getVoter(targetId);
+          const oppDirt = this.dirt.defender || 0;
+          const shift = oppDirt >= 45 ? -3 : oppDirt >= 20 ? -2 : -1;
+          this.shiftStance(voter, shift, { canBeShielded: true, sourceName: card.name });
+          if (oppDirt >= 20) this.adjustPolarization(10, 'manipulator');
+          if (oppDirt >= 45) {
+            this.trust = clamp(this.trust - 8, 0, 100);
+            this.addApathy(voter, 1);
+          }
+          this.adjustDirt('manipulator', card.dirtGain || 5);
+          this.pushFxEvent({
+            kind: oppDirt >= 45 ? 'combo' : 'mud_attack',
+            title: oppDirt >= 45 ? '📺 醜聞滾雪球 3 倍大引爆！' : '📺 政論名嘴聯播追打！',
+            detail: `防守方髒汙 ${oppDirt}！${voter.name} 立場 ${shift}${oppDirt >= 45 ? '＋信任 -8＋冷感 +1' : ''}！`,
+            side: 'manipulator',
+            targetVoterId: voter.id,
+            comboLevel: oppDirt >= 45 ? Math.max(3, this.turnState.comboCount) : 2
+          });
+          const msg = `抹黑候選人打出「${card.name}」（敵汙 ${oppDirt}）：${voter.name} 立場 ${shift}${oppDirt >= 20 ? '、撕裂 +10' : ''}${oppDirt >= 45 ? '、信任 -8 且 +1 冷感' : ''}、自身髒汙 +5！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M30': {
+          const oppDirt = this.dirt.defender || 0;
+          const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
+          const targets = count >= 5 ? this.voters.slice() : shuffle(this.voters).slice(0, count);
+          targets.forEach((v) => this.shiftStance(v, -1, { canBeShielded: true, sourceName: card.name }));
+          if (oppDirt >= 30) this.trust = clamp(this.trust - 6, 0, 100);
+          if (oppDirt >= 55) {
+            this.adjustPolarization(16, 'manipulator');
+            this.players.manipulator.ap += 1;
+          }
+          this.adjustDirt('manipulator', card.dirtGain || 6);
+          this.pushFxEvent({
+            kind: oppDirt >= 55 ? 'combo' : 'mud_attack',
+            title: oppDirt >= 55 ? '⚖️ 全民公審全場 5 群潰堤！' : '⚖️ 全民公審帶風向！',
+            detail: `防守方髒汙 ${oppDirt}！衝擊 ${targets.length} 群選民${oppDirt >= 55 ? '、返還 +1 AP' : ''}！`,
+            side: 'manipulator',
+            targetVoterId: null,
+            comboLevel: oppDirt >= 55 ? Math.max(3, this.turnState.comboCount) : 2
+          });
+          const msg = `抹黑候選人發動「${card.name}」（敵汙 ${oppDirt}）：${targets.map((v) => v.name).join('、')} -1 立場${oppDirt >= 30 ? '、信任 -6' : ''}${oppDirt >= 55 ? '、撕裂 +16 並返還 +1 AP' : ''}、自身髒汙 +6！`;
           this.addLog(msg);
           return msg;
         }
@@ -1097,9 +1170,9 @@
           picked.forEach((v) => this.shiftStance(v, -1, { canBeShielded: true, sourceName: card.name }));
           this.trust = clamp(this.trust - 8, 0, 100);
           this.adjustPolarization(18, 'manipulator');
-          this.adjustDirt('manipulator', card.dirtGain || 20);
+          this.adjustDirt('manipulator', card.dirtGain || 12);
           this.pushFxEvent({ kind: 'gavel', title: '🏛️ 立法院強推爭議法案！', detail: `${picked.map((v) => v.name).join('、')} 受衝擊，信任 -8、撕裂 +18！`, side: 'manipulator', targetVoterId: null });
-          const msg = `【🏛️立院特權】抹黑候選人強推爭議法案：${picked.map((v) => v.name).join('、')} -1 立場、信任 -8、撕裂 +18、髒汙 +20！`;
+          const msg = `【🏛️立院特權】抹黑候選人強推爭議法案：${picked.map((v) => v.name).join('、')} -1 立場、信任 -8、撕裂 +18、髒汙 +12！`;
           this.addLog(msg);
           return msg;
         }
@@ -1107,10 +1180,10 @@
           const voter = this.getVoter(targetId);
           const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
           if (!res.blocked) this.addApathy(voter, 1);
-          this.adjustDirt('manipulator', card.dirtGain || 18);
+          this.adjustDirt('manipulator', card.dirtGain || 10);
           this.pendingBonusAp.defender -= 1;
           this.pushFxEvent({ kind: 'gavel', title: '🏢 行政院選擇性查水表！', detail: `${voter.name} 遭稽查施壓 -2 立場，陽光候選人下回 -1 AP！`, side: 'manipulator', targetVoterId: voter.id });
-          const msg = `【🏢政院特權】「${card.name}」施壓 ${voter.name}，陽光候選人下回合 -1 AP、自身髒汙 +18！`;
+          const msg = `【🏢政院特權】「${card.name}」施壓 ${voter.name}，陽光候選人下回合 -1 AP、自身髒汙 +10！`;
           this.addLog(msg);
           return msg;
         }
@@ -1118,8 +1191,8 @@
           const voter = this.getVoter(targetId);
           this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
           this.adjustPolarization(10, 'manipulator');
-          this.adjustDirt('manipulator', card.dirtGain || 14);
-          const msg = `【🏙️市府特權】「${card.name}」封鎖對手場地並衝擊 ${voter.name} -2 立場、撕裂 +10、髒汙 +14！`;
+          this.adjustDirt('manipulator', card.dirtGain || 8);
+          const msg = `【🏙️市府特權】「${card.name}」封鎖對手場地並衝擊 ${voter.name} -2 立場、撕裂 +10、髒汙 +8！`;
           this.addLog(msg);
           return msg;
         }
@@ -1127,9 +1200,9 @@
           const picked = shuffle(this.voters).slice(0, 3);
           picked.forEach((v) => this.addFog(v, 1));
           this.trust = clamp(this.trust - 8, 0, 100);
-          this.adjustDirt('manipulator', card.dirtGain || 16);
+          this.adjustDirt('manipulator', card.dirtGain || 10);
           this.pushFxEvent({ kind: 'gavel', title: '🇹🇼 元首級單邊政治定調！', detail: '全國轉播製造懸疑：3 群 +1 霧氣並催眠、信任 -8！', side: 'manipulator', targetVoterId: null });
-          const msg = `【🇹🇼總統府特權】「${card.name}」全國轉播定調：${picked.map((v) => v.name).join('、')} 各 +1 霧氣、信任 -8、髒汙 +16！`;
+          const msg = `【🇹🇼總統府特權】「${card.name}」全國轉播定調：${picked.map((v) => v.name).join('、')} 各 +1 霧氣、信任 -8、髒汙 +10！`;
           this.addLog(msg);
           return msg;
         }
@@ -1553,10 +1626,10 @@
           const voter = this.getVoter(targetId);
           voter.fog = Math.max(0, voter.fog - 1);
           const highDirtyOpp = (this.dirt.manipulator || 0) >= 40;
-          const gain = highDirtyOpp ? 3 : 2;
+          const gain = highDirtyOpp ? 2 : 1;
           this.shiftStance(voter, gain);
-          if (highDirtyOpp) this.trust = clamp(this.trust + 6, 0, 100);
-          const msg = `陽光候選人打出「${card.name}」：清 1 霧氣、${voter.name} +${gain} 立場${highDirtyOpp ? '（拆穿高髒汙假紅包：信任 +6！）' : ''}。`;
+          if (highDirtyOpp) this.trust = clamp(this.trust + 5, 0, 100);
+          const msg = `陽光候選人打出「${card.name}」：清 1 霧氣、${voter.name} +${gain} 立場${highDirtyOpp ? '（拆穿高髒汙假紅包：信任 +5！）' : ''}。`;
           this.addLog(msg);
           this.pushFxEvent({ kind: 'awaken', title: '📊 預算試算拆穿假紅包！', detail: `${voter.name} 看穿空頭支票，立場 +${gain}！`, side: 'defender', targetVoterId: voter.id });
           return msg;
@@ -1589,11 +1662,79 @@
           return msg;
         }
         case 'D26': {
-          this.adjustDirt('defender', -22);
-          this.trust = clamp(this.trust + 8, 0, 100);
+          this.adjustDirt('defender', -18);
+          this.trust = clamp(this.trust + 5, 0, 100);
           this.adjustPolarization(-10, 'defender');
-          this.pushFxEvent({ kind: 'awaken', title: '✨ 乾淨選風清白宣言！', detail: '我方髒汙大降 -22、信任 +8、撕裂 -10！', side: 'defender', targetVoterId: null });
-          const msg = '陽光候選人發表「乾淨選風清白宣言」：自身髒汙 -22、社會信任 +8、撕裂 -10！';
+          this.pushFxEvent({ kind: 'awaken', title: '✨ 乾淨選風清白宣言！', detail: '我方髒汙大降 -18、信任 +5、撕裂 -10！', side: 'defender', targetVoterId: null });
+          const msg = '陽光候選人發表「乾淨選風清白宣言」：自身髒汙 -18、社會信任 +5、撕裂 -10！';
+          this.addLog(msg);
+          return msg;
+        }
+        case 'D27': {
+          const hadHighDirt = (this.dirt.defender || 0) >= 25;
+          this.adjustDirt('defender', -15);
+          this.adjustDirt('manipulator', card.oppDirtGain || 12);
+          this.trust = clamp(this.trust + 3, 0, 100);
+          if (hadHighDirt) this.drawCards('defender', 1);
+          this.pushFxEvent({ kind: 'awaken', title: '⚖️ 公開金流提告反殺！', detail: `我方髒汙 -15、對手髒汙 +12！${hadHighDirt ? '（額外抽 1 牌）' : ''}`, side: 'defender', targetVoterId: null });
+          const msg = `陽光候選人發動「${card.name}」：自身髒汙 -15、抹黑方髒汙 +12、信任 +3${hadHighDirt ? '（高汙洗白抽 1 牌！）' : ''}！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'D28': {
+          const voter = this.getVoter(targetId);
+          this.adjustDirt('defender', -20);
+          this.adjustDirt('manipulator', card.oppDirtGain || 14);
+          voter.fog = Math.max(0, voter.fog - 1);
+          this.shiftStance(voter, 1);
+          this.adjustPolarization(-8, 'defender');
+          this.pushFxEvent({ kind: 'awaken', title: '🎥 直播直球起底金主！', detail: `自身髒汙 -20、對手髒汙 +14、${voter.name} +1 立場！`, side: 'defender', targetVoterId: voter.id });
+          const msg = `陽光候選人展開「${card.name}」：自身髒汙 -20、抹黑方髒汙 +14、${voter.name} 清 1 霧氣並 +1 立場、撕裂 -8！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'D29': {
+          const voter = this.getVoter(targetId);
+          const oppDirt = this.dirt.manipulator || 0;
+          const gain = oppDirt >= 60 ? 3 : oppDirt >= 35 ? 2 : 1;
+          this.shiftStance(voter, gain);
+          if (oppDirt >= 35) voter.apathy = Math.max(0, voter.apathy - 1);
+          if (oppDirt >= 60) {
+            this.trust = clamp(this.trust + 8, 0, 100);
+            this.players.defender.ap += 1;
+          }
+          this.pushFxEvent({
+            kind: oppDirt >= 60 ? 'combo' : 'awaken',
+            title: oppDirt >= 60 ? '🧼 黑料懶人包 3 倍反攻！' : '🧼 乾淨選風對照反攻！',
+            detail: `對手髒汙 ${oppDirt}！${voter.name} +${gain} 立場${oppDirt >= 60 ? '、信任 +8 並返還 +1 AP' : ''}！`,
+            side: 'defender',
+            targetVoterId: voter.id,
+            comboLevel: oppDirt >= 60 ? Math.max(3, this.turnState.comboCount) : 2
+          });
+          const msg = `陽光候選人打出「${card.name}」（敵汙 ${oppDirt}）：${voter.name} +${gain} 立場${oppDirt >= 35 ? '並減 1 冷感' : ''}${oppDirt >= 60 ? '、信任 +8 並返還 +1 AP' : ''}！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'D30': {
+          const oppDirt = this.dirt.manipulator || 0;
+          const count = oppDirt >= 70 ? 5 : oppDirt >= 45 ? 3 : 2;
+          const sorted = this.voters.slice().sort((a, b) => a.stance - b.stance);
+          const targets = count >= 5 ? sorted : sorted.slice(0, count);
+          targets.forEach((v) => this.shiftStance(v, 1));
+          if (oppDirt >= 45) this.adjustDirt('defender', -8);
+          if (oppDirt >= 70) {
+            this.trust = clamp(this.trust + 8, 0, 100);
+            this.adjustPolarization(-12, 'defender');
+          }
+          this.pushFxEvent({
+            kind: oppDirt >= 70 ? 'combo' : 'awaken',
+            title: oppDirt >= 70 ? '🗳️ 選民棄保覺醒・全場翻轉！' : '🗳️ 拒投黑金候選人！',
+            detail: `對手髒汙 ${oppDirt}！${targets.length} 群選民覺醒 +1 立場${oppDirt >= 70 ? '、信任 +8' : ''}！`,
+            side: 'defender',
+            targetVoterId: null,
+            comboLevel: oppDirt >= 70 ? Math.max(3, this.turnState.comboCount) : 2
+          });
+          const msg = `陽光候選人發動「${card.name}」（敵汙 ${oppDirt}）：${targets.map((v) => v.name).join('、')} +1 立場${oppDirt >= 45 ? '、我方髒汙 -8' : ''}${oppDirt >= 70 ? '、信任 +8、撕裂 -12' : ''}！`;
           this.addLog(msg);
           return msg;
         }
