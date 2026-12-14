@@ -159,6 +159,7 @@
     _freshTurnState() {
       return {
         comboCount: 0,
+        redrawsLeft: 1,
         playedTags: [],
         nextTrackInstantStage2: false,
         nextDefCostDiscount: 0,
@@ -469,6 +470,48 @@
       return this.drawCards(side, need);
     }
 
+    redrawCards(side, handIndices) {
+      if (this.gameOver) return { ok: false, message: '對局已結束' };
+      if (this.activeSide !== side) return { ok: false, message: '目前不是你的回合' };
+      if (!this.turnState || (this.turnState.redrawsLeft || 0) <= 0) {
+        return { ok: false, message: '本回合免費換牌次數已用完' };
+      }
+      const player = this.players[side];
+      if (!player || !Array.isArray(handIndices)) {
+        return { ok: false, message: '請選擇要更換的手牌' };
+      }
+      const uniq = Array.from(new Set(handIndices.map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < player.hand.length)));
+      if (uniq.length === 0 || uniq.length > 2) {
+        return { ok: false, message: '每次免費換牌請選 1 至 2 張手牌' };
+      }
+      for (let k = 0; k < uniq.length; k++) {
+        if (player.hand[uniq[k]] && player.hand[uniq[k]].isCurse) {
+          return { ok: false, message: '負面詛咒卡無法透過免費換牌丟棄，請花 1 AP 澄清移除！' };
+        }
+      }
+
+      uniq.sort((a, b) => b - a).forEach((idx) => {
+        const discarded = player.hand.splice(idx, 1)[0];
+        if (discarded) player.discard.push(discarded);
+      });
+      this.turnState.redrawsLeft -= 1;
+      const drawnCount = this.drawCards(side, uniq.length);
+      this.addLog(`【🔄 戰術換牌】${player.name} 棄置 ${uniq.length} 張手牌並重抽 ${drawnCount} 張新牌！`);
+      return { ok: true, discardedCount: uniq.length, drawnCount };
+    }
+
+    _isRumorEffectCard(card) {
+      if (!card) return false;
+      if (card.isDisinfo || card.goesToTrack || card.isHypnosis) return true;
+      const tags = card.tags || [];
+      return (
+        tags.includes('disinfo') ||
+        tags.includes('fog') ||
+        tags.includes('smear') ||
+        tags.includes('hypnosis')
+      );
+    }
+
     shiftStance(voter, delta, options) {
       const opts = options || {};
       if (!voter || delta === 0) return { blocked: false, actualDelta: 0 };
@@ -485,6 +528,37 @@
           targetVoterId: voter.id
         });
         return { blocked: true, actualDelta: 0 };
+      }
+
+      // 高髒汙候選人使用謠言效果卡難以動搖立場堅定的選民
+      const ctx = this._activeCardContext;
+      if (ctx && ctx.side && ctx.card && !opts.skipDirtResist && this._isRumorEffectCard(ctx.card)) {
+        const actorDirt = (this.dirt && this.dirt[ctx.side]) || 0;
+        const isSteadfastEnemy = (delta < 0 && voter.stance >= 2) || (delta > 0 && voter.stance <= -2);
+        if (isSteadfastEnemy && actorDirt >= 70) {
+          const reduced = Math.abs(delta) <= 2 ? 0 : delta < 0 ? delta + 2 : delta - 2;
+          const actorName = this.players[ctx.side] ? this.players[ctx.side].name : ctx.side;
+          this.addLog(
+            `【💩 信用破產・謠言失效】${actorName} 髒汙達 ${actorDirt}，立場堅定的 ${voter.name} 根本不信「${ctx.card.name}」${reduced === 0 ? '（完全抵抗！）' : '（威力大減！）'}`
+          );
+          if (reduced === 0) return { blocked: true, actualDelta: 0, resisted: true };
+          delta = reduced;
+        } else if (isSteadfastEnemy && actorDirt >= 45) {
+          let reduced = delta;
+          if (Math.abs(delta) === 1 && Math.abs(voter.stance) >= 3) {
+            reduced = 0;
+          } else if (Math.abs(delta) >= 2) {
+            reduced = delta < 0 ? delta + 1 : delta - 1;
+          }
+          if (reduced !== delta) {
+            const actorName = this.players[ctx.side] ? this.players[ctx.side].name : ctx.side;
+            this.addLog(
+              `【💩 高髒汙抗性】${actorName} 髒汙過高（${actorDirt}），謠言難以動搖立場堅定的 ${voter.name}${reduced === 0 ? '（完全抵擋！）' : '（效果減弱 1 格）'}！`
+            );
+            if (reduced === 0) return { blocked: true, actualDelta: 0, resisted: true };
+            delta = reduced;
+          }
+        }
       }
 
       const prev = voter.stance;
@@ -584,80 +658,86 @@
       const card = item.card;
       if (!voter || !card) return;
 
-      this.addLog(`【輿論引爆】「${card.name}」在 ${voter.name} 全面發酵！`);
-      this.pushFxEvent({
-        kind: 'explosion',
-        title: `💥 頭版引爆：${card.name}`,
-        detail: `${voter.name} 遭逢輿論衝擊！`,
-        side: 'manipulator',
-        targetVoterId: voter.id
-      });
+      const prevCtx = this._activeCardContext;
+      this._activeCardContext = { side: 'manipulator', card };
+      try {
+        this.addLog(`【輿論引爆】「${card.name}」在 ${voter.name} 全面發酵！`);
+        this.pushFxEvent({
+          kind: 'explosion',
+          title: `💥 頭版引爆：${card.name}`,
+          detail: `${voter.name} 遭逢輿論衝擊！`,
+          side: 'manipulator',
+          targetVoterId: voter.id
+        });
 
-      switch (card.id) {
-        case 'M01': {
-          const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) this.trust = clamp(this.trust - 8, 0, 100);
-          break;
-        }
-        case 'M02': {
-          const penalty = voter.id === 'elder' ? -3 : -2;
-          this.shiftStance(voter, penalty, { canBeShielded: true, sourceName: card.name });
-          break;
-        }
-        case 'M04': {
-          const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked && voter.id === 'youth') this.addApathy(voter, 1);
-          break;
-        }
-        case 'M05': {
-          const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) this.trust = clamp(this.trust - 6, 0, 100);
-          break;
-        }
-        case 'M06': {
-          const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) this.addFog(voter, 1);
-          break;
-        }
-        case 'M09': {
-          const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) {
-            this.trust = clamp(this.trust - 10, 0, 100);
-            this.adjustPolarization(12, 'manipulator');
+        switch (card.id) {
+          case 'M01': {
+            const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) this.trust = clamp(this.trust - 8, 0, 100);
+            break;
           }
-          break;
-        }
-        case 'M11': {
-          this.shiftStance(voter, -1, { canBeShielded: false, sourceName: card.name });
-          this.addLog(`正常市民抱怨自然發酵，${voter.name} 立場微幅 -1。`);
-          break;
-        }
-        case 'M20': {
-          const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) {
-            this.trust = clamp(this.trust - 10, 0, 100);
-            this.adjustPolarization(15, 'manipulator');
+          case 'M02': {
+            const penalty = voter.id === 'elder' ? -3 : -2;
+            this.shiftStance(voter, penalty, { canBeShielded: true, sourceName: card.name });
+            break;
           }
-          break;
-        }
-        case 'M23': {
-          const res = this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) {
-            this.trust = clamp(this.trust - 5, 0, 100);
+          case 'M04': {
+            const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked && voter.id === 'youth') this.addApathy(voter, 1);
+            break;
           }
-          break;
-        }
-        case 'M26': {
-          const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
-          if (!res.blocked) {
-            this.trust = clamp(this.trust - 10, 0, 100);
-            this.adjustPolarization(18, 'manipulator');
-            this.adjustDirt('defender', card.oppDirtGain || 22);
+          case 'M05': {
+            const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) this.trust = clamp(this.trust - 6, 0, 100);
+            break;
           }
-          break;
+          case 'M06': {
+            const res = this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) this.addFog(voter, 1);
+            break;
+          }
+          case 'M09': {
+            const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) {
+              this.trust = clamp(this.trust - 10, 0, 100);
+              this.adjustPolarization(12, 'manipulator');
+            }
+            break;
+          }
+          case 'M11': {
+            this.shiftStance(voter, -1, { canBeShielded: false, sourceName: card.name });
+            this.addLog(`正常市民抱怨自然發酵，${voter.name} 立場微幅 -1。`);
+            break;
+          }
+          case 'M20': {
+            const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) {
+              this.trust = clamp(this.trust - 10, 0, 100);
+              this.adjustPolarization(15, 'manipulator');
+            }
+            break;
+          }
+          case 'M23': {
+            const res = this.shiftStance(voter, -1, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) {
+              this.trust = clamp(this.trust - 5, 0, 100);
+            }
+            break;
+          }
+          case 'M26': {
+            const res = this.shiftStance(voter, -3, { canBeShielded: true, sourceName: card.name });
+            if (!res.blocked) {
+              this.trust = clamp(this.trust - 10, 0, 100);
+              this.adjustPolarization(18, 'manipulator');
+              this.adjustDirt('defender', card.oppDirtGain || 22);
+            }
+            break;
+          }
+          default:
+            break;
         }
-        default:
-          break;
+      } finally {
+        this._activeCardContext = prevCtx || null;
       }
     }
 
@@ -935,71 +1015,76 @@
         card.targetType === 'voter' && targetId ? (this.getVoter(targetId) || {}).fog > 0 : false;
 
       let outcomeMsg = '';
-      if (card.isCurse || card.isPower || card.isBgCard || card.id.startsWith('INC_')) {
-        outcomeMsg = this.executeSpecialCard(side, card, targetId);
-      } else if (side === 'manipulator') {
-        outcomeMsg = this.executeManipulatorCard(card, targetId);
-      } else {
-        outcomeMsg = this.executeDefenderCard(card, targetId, preHadFogOnTarget);
-      }
-
-      // 強化鍍層「玻璃大砲」與「聲量倍率 >= 2.0」爆發額外立場推進
-      if (!card.isCurse && !card.isPower) {
-        const dir = side === 'defender' ? 1 : -1;
-        if (card.coating === 'glass') {
-          const gTarget = card.targetType === 'voter' && targetId ? this.getVoter(targetId) : shuffle(this.voters)[0];
-          if (gTarget) {
-            this.shiftStance(gTarget, dir, { canBeShielded: false });
-            this.addLog(`【⚡ 玻璃大砲鍍層】「${card.name}」額外強烈推進 ${gTarget.name} ${dir > 0 ? '+1' : '-1'} 立場並本場消耗！`);
-          }
-        }
-        if (preHype >= 2.0 && !card.goesToTrack) {
-          const hTarget = card.targetType === 'voter' && targetId ? this.getVoter(targetId) : shuffle(this.voters)[0];
-          if (hTarget) {
-            this.shiftStance(hTarget, dir, { canBeShielded: false });
-            this.addLog(`【🔥 聲量倍率 x${preHype} 爆發】話題延燒使 ${hTarget.name} 額外 ${dir > 0 ? '+1' : '-1'} 立場！`);
-          }
-        }
-      }
-
-      this.resolvePostPlayEffectsAndCombos(side, card, targetId, outcomeMsg, preHadFogOnTarget);
-
-      // 選戰之路：幕僚出牌觸發與 ★+ 升級強化結算
-      const oppSide = side === 'defender' ? 'manipulator' : 'defender';
-      if (this.hasRelic(side, 'rally_host') && card.isRally && !this.turnState.relicRallyUsed) {
-        this.turnState.relicRallyUsed = true;
-        this.players[side].ap += 1;
-        this.drawCards(side, 1);
-        this.addLog('【🎙️ 金牌造勢主持人】首張造勢卡觸發全場沸騰：抽 1 牌並返還 +1 AP！');
-      }
-      if (
-        this.hasRelic(side, 'spin_doctor') &&
-        (card.dirtGain || card.oppDirtGain || (card.selfDirtDelta && card.selfDirtDelta < 0)) &&
-        !this.turnState.relicSpinUsed
-      ) {
-        this.turnState.relicSpinUsed = true;
-        this.adjustDirt(side, -4, { fromRelicPassive: true });
-        this.adjustDirt(oppSide, 4);
-        this.addLog('【🎭 危機公關操盤手】順勢轉移焦點：自身髒汙 -4、對手髒汙 +4！');
-      }
-      if (card.upgradedBonus) {
-        if (side === 'defender') {
-          if (card.targetType === 'voter' && targetId) {
-            const v = this.getVoter(targetId);
-            if (v) this.shiftStance(v, 1);
-          } else {
-            this.trust = clamp(this.trust + 3, 0, 100);
-          }
-          this.addLog(`【★+ 升級強化】「${card.name}」發揮進階效益！`);
+      this._activeCardContext = { side, card };
+      try {
+        if (card.isCurse || card.isPower || card.isBgCard || card.id.startsWith('INC_')) {
+          outcomeMsg = this.executeSpecialCard(side, card, targetId);
+        } else if (side === 'manipulator') {
+          outcomeMsg = this.executeManipulatorCard(card, targetId);
         } else {
-          if (card.targetType === 'voter' && targetId) {
-            const v = this.getVoter(targetId);
-            if (v) this.shiftStance(v, -1, { canBeShielded: true, sourceName: card.name });
-          } else {
-            this.adjustDirt('defender', 6);
-          }
-          this.addLog(`【★+ 升級強化】「${card.name}」發揮進階威力！`);
+          outcomeMsg = this.executeDefenderCard(card, targetId, preHadFogOnTarget);
         }
+
+        // 強化鍍層「玻璃大砲」與「聲量倍率 >= 2.0」爆發額外立場推進
+        if (!card.isCurse && !card.isPower) {
+          const dir = side === 'defender' ? 1 : -1;
+          if (card.coating === 'glass') {
+            const gTarget = card.targetType === 'voter' && targetId ? this.getVoter(targetId) : shuffle(this.voters)[0];
+            if (gTarget) {
+              this.shiftStance(gTarget, dir, { canBeShielded: false });
+              this.addLog(`【⚡ 玻璃大砲鍍層】「${card.name}」額外強烈推進 ${gTarget.name} ${dir > 0 ? '+1' : '-1'} 立場並本場消耗！`);
+            }
+          }
+          if (preHype >= 2.0 && !card.goesToTrack) {
+            const hTarget = card.targetType === 'voter' && targetId ? this.getVoter(targetId) : shuffle(this.voters)[0];
+            if (hTarget) {
+              this.shiftStance(hTarget, dir, { canBeShielded: false });
+              this.addLog(`【🔥 聲量倍率 x${preHype} 爆發】話題延燒使 ${hTarget.name} 額外 ${dir > 0 ? '+1' : '-1'} 立場！`);
+            }
+          }
+        }
+
+        this.resolvePostPlayEffectsAndCombos(side, card, targetId, outcomeMsg, preHadFogOnTarget);
+
+        // 選戰之路：幕僚出牌觸發與 ★+ 升級強化結算
+        const oppSide = side === 'defender' ? 'manipulator' : 'defender';
+        if (this.hasRelic(side, 'rally_host') && card.isRally && !this.turnState.relicRallyUsed) {
+          this.turnState.relicRallyUsed = true;
+          this.players[side].ap += 1;
+          this.drawCards(side, 1);
+          this.addLog('【🎙️ 金牌造勢主持人】首張造勢卡觸發全場沸騰：抽 1 牌並返還 +1 AP！');
+        }
+        if (
+          this.hasRelic(side, 'spin_doctor') &&
+          (card.dirtGain || card.oppDirtGain || (card.selfDirtDelta && card.selfDirtDelta < 0)) &&
+          !this.turnState.relicSpinUsed
+        ) {
+          this.turnState.relicSpinUsed = true;
+          this.adjustDirt(side, -4, { fromRelicPassive: true });
+          this.adjustDirt(oppSide, 4);
+          this.addLog('【🎭 危機公關操盤手】順勢轉移焦點：自身髒汙 -4、對手髒汙 +4！');
+        }
+        if (card.upgradedBonus) {
+          if (side === 'defender') {
+            if (card.targetType === 'voter' && targetId) {
+              const v = this.getVoter(targetId);
+              if (v) this.shiftStance(v, 1);
+            } else {
+              this.trust = clamp(this.trust + 3, 0, 100);
+            }
+            this.addLog(`【★+ 升級強化】「${card.name}」發揮進階效益！`);
+          } else {
+            if (card.targetType === 'voter' && targetId) {
+              const v = this.getVoter(targetId);
+              if (v) this.shiftStance(v, -1, { canBeShielded: true, sourceName: card.name });
+            } else {
+              this.adjustDirt('defender', 6);
+            }
+            this.addLog(`【★+ 升級強化】「${card.name}」發揮進階威力！`);
+          }
+        }
+      } finally {
+        this._activeCardContext = null;
       }
 
       this.turnState.playedTags = this.turnState.playedTags.concat(card.tags || []);
@@ -1583,6 +1668,24 @@
           if (oppDirty) this.drawCards('manipulator', 1);
           this.pushFxEvent({ kind: oppDirty ? 'combo' : 'mud_attack', title: '🔥 議會咆哮質詢爆黑料！', detail: `現任對手髒汙 +16、${voter.name} ${shift} 立場${oppDirty ? '並追抽 1 牌' : ''}！`, side: 'manipulator', targetVoterId: voter.id, comboLevel: oppDirty ? 3 : 2 });
           const msg = `【🔥在野專屬】「${card.name}」痛批現任：現任髒汙 +16、${voter.name} ${shift} 立場${oppDirty ? '（高汙追擊抽 1 牌！）' : ''}、自身髒汙 +5！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'M31': {
+          const p = this.players.manipulator;
+          const keep = [];
+          let tossed = 0;
+          p.hand.forEach((h) => {
+            if (h.isCurse) keep.push(h);
+            else {
+              p.discard.push(h);
+              tossed += 1;
+            }
+          });
+          p.hand = keep;
+          const drawn = this.drawCards('manipulator', Math.min(5, tossed + 1));
+          this.addHype('manipulator', 0.3);
+          const msg = `【🔄 棄牌換手】${p.name} 發動「${card.name}」棄置 ${tossed} 張手牌、重抽 ${drawn} 張新牌並 +0.3 聲量倍率！`;
           this.addLog(msg);
           return msg;
         }
@@ -2219,6 +2322,25 @@
           this.addLog(msg);
           return msg;
         }
+        case 'D31': {
+          const p = this.players.defender;
+          const keep = [];
+          let tossed = 0;
+          p.hand.forEach((h) => {
+            if (h.isCurse) keep.push(h);
+            else {
+              p.discard.push(h);
+              tossed += 1;
+            }
+          });
+          p.hand = keep;
+          const drawn = this.drawCards('defender', Math.min(5, tossed + 1));
+          this.trust = clamp(this.trust + 3, 0, 100);
+          this.adjustDirt('defender', -5);
+          const msg = `【🔄 棄牌換手】${p.name} 發動「${card.name}」棄置 ${tossed} 張手牌、重抽 ${drawn} 張新牌、信任 +3、髒汙 -5！`;
+          this.addLog(msg);
+          return msg;
+        }
         default:
           return '';
       }
@@ -2532,6 +2654,7 @@
         },
         earnedGoldFunds: Object.assign({}, this.earnedGoldFunds),
         comboCount: this.turnState.comboCount,
+        redrawsLeft: this.activeSide === viewerSide ? (this.turnState.redrawsLeft || 0) : 0,
         playedTags: this.turnState.playedTags.slice(),
         nextDefCostDiscount: viewerSide === 'defender' ? this.turnState.nextDefCostDiscount : 0,
         nextTrackInstantStage2: viewerSide === 'manipulator' ? this.turnState.nextTrackInstantStage2 : false,

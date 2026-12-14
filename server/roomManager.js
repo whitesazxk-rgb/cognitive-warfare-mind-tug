@@ -886,6 +886,33 @@ function createRoomManager() {
     });
   }
 
+  function handleRedrawCards(client, msg) {
+    const room = client.roomCode ? rooms.get(client.roomCode) : null;
+    if (!room || room.status !== 'playing' || !room.engine) {
+      client.ws.sendJson({ type: 'action_error', message: '目前沒有進行中的連線對戰。' });
+      return;
+    }
+    if (!client.side || room.engine.activeSide !== client.side) {
+      client.ws.sendJson({ type: 'action_error', message: '尚未輪到你的回合！' });
+      return;
+    }
+    const indices = Array.isArray(msg.handIndices) ? msg.handIndices.map(Number) : [];
+    const res = room.engine.redrawCards(client.side, indices);
+    if (!res.ok) {
+      client.ws.sendJson({ type: 'action_error', message: res.message || '換牌失敗' });
+      return;
+    }
+    room.updatedAt = Date.now();
+    sendToSeat(room, 'manipulator', {
+      type: 'state_sync',
+      state: room.engine.getPublicState('manipulator')
+    });
+    sendToSeat(room, 'defender', {
+      type: 'state_sync',
+      state: room.engine.getPublicState('defender')
+    });
+  }
+
   function handleEndTurn(client) {
     const room = client.roomCode ? rooms.get(client.roomCode) : null;
     if (!room || room.status !== 'playing' || !room.engine) {
@@ -928,6 +955,33 @@ function createRoomManager() {
     sendToSeat(room, 'defender', {
       type: 'state_sync',
       state: defPub
+    });
+  }
+
+  function handleRedrawCards(client, msg) {
+    const room = client.roomCode ? rooms.get(client.roomCode) : null;
+    if (!room || room.status !== 'playing' || !room.engine) {
+      client.ws.sendJson({ type: 'action_error', message: '目前沒有進行中的連線對戰。' });
+      return;
+    }
+    if (!client.side || room.engine.activeSide !== client.side) {
+      client.ws.sendJson({ type: 'action_error', message: '尚未輪到你的回合！' });
+      return;
+    }
+    const indices = Array.isArray(msg.handIndices) ? msg.handIndices.map(Number) : [];
+    const res = room.engine.redrawCards(client.side, indices);
+    if (!res.ok) {
+      client.ws.sendJson({ type: 'action_error', message: res.message || '換牌失敗' });
+      return;
+    }
+    room.updatedAt = Date.now();
+    sendToSeat(room, 'manipulator', {
+      type: 'state_sync',
+      state: room.engine.getPublicState('manipulator')
+    });
+    sendToSeat(room, 'defender', {
+      type: 'state_sync',
+      state: room.engine.getPublicState('defender')
     });
   }
 
@@ -1039,6 +1093,9 @@ function createRoomManager() {
         break;
       case 'play_card':
         handlePlayCard(client, msg);
+        break;
+      case 'redraw_cards':
+        handleRedrawCards(client, msg);
         break;
       case 'end_turn':
         handleEndTurn(client);

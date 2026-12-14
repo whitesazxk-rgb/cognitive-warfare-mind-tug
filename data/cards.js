@@ -502,6 +502,21 @@
       tags: ['attack', 'polarize'],
       clueText: '',
       description: '【髒汙增幅公審】隨機 2 群 -1 立場；若防守方髒汙 >= 30 改衝擊 3 群且信任 -6；>= 55 全場 5 群皆 -1 立場、撕裂 +16 並返還 +1 AP！（自身髒汙 +6）'
+    },
+    {
+      id: 'M31',
+      code: '換手-劇本',
+      side: 'manipulator',
+      name: '重寫帶風向劇本',
+      cost: 1,
+      copies: 2,
+      targetType: 'none',
+      goesToTrack: false,
+      isLure: false,
+      isDisinfo: false,
+      tags: ['cycle', 'spin'],
+      clueText: '',
+      description: '【🔄 棄牌換手】緊急更換輿論劇本！棄置手中所有其他非詛咒手牌，重抽等量新牌並額外多抽 1 張，本回合聲量倍率 +0.3。'
     }
   ];
 
@@ -820,6 +835,17 @@
       dirtThreshold: 45,
       tags: ['policy', 'rally', 'counter'],
       description: '【髒汙增幅覺醒】最落後 2 群 +1 立場；若對手髒汙 >= 45 改 3 群 +1 立場且我方髒汙 -8；>= 70 全場 5 群 +1 立場、信任 +8、撕裂 -12！'
+    },
+    {
+      id: 'D31',
+      code: '換手-轉議題',
+      side: 'defender',
+      name: '戰情室急轉議題',
+      cost: 1,
+      copies: 2,
+      targetType: 'none',
+      tags: ['cycle', 'repair'],
+      description: '【🔄 棄牌換手】快速重整文宣節奏！棄置手中所有其他非詛咒手牌，重抽等量新牌並額外多抽 1 張，信任 +3、自身髒汙 -5。'
     }
   ];
 

@@ -308,6 +308,12 @@
       });
     }
 
+    redrawCards(handIndices) {
+      return this.send('redraw_cards', {
+        handIndices: Array.isArray(handIndices) ? handIndices : []
+      });
+    }
+
     endTurn() {
       return this.send('end_turn', {});
     }

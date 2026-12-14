@@ -499,6 +499,8 @@
 
             <div class="cockpit-action-cluster">
               <div class="ap-orb" id="ap-display">AP 4/4</div>
+              <button type="button" class="btn-redraw-mini" id="btn-redraw-mode" title="每回合免費更換 1～2 張非詛咒手牌">🔄 換牌</button>
+              <button type="button" class="btn-solid success small hidden" id="btn-redraw-confirm">確認換牌</button>
               <button type="button" class="btn-outline small hidden" id="cancel-select-btn">取消</button>
               <button type="button" class="btn-end-turn-mobile" id="end-turn-btn">結束回合</button>
             </div>
@@ -637,7 +639,11 @@
             <h4>☠️ 詛咒卡 vs ⚡ 永久能力卡</h4>
             <p>負面詛咒卡留在手中會於回合結束扣 <strong>-3 信任＆+5 髒汙</strong>，花 1 AP 打出即可銷毀排毒；⚡ 永久能力卡啟動後整局每回合自動觸發。</p>
             <h4>🧬 藍綠政黨＆家庭／學歷／人脈</h4>
-            <p>每局隨機分派黨派與背景：<strong>政治／富豪／角頭／普通人</strong> 各具專用資源；若雙方恰好擁有相同背景或互相針對的背景，將解鎖高爆發互剋與同背景衝突卡！</p>
+            <p>抹黑方代表 💙 藍黨、陽光方代表 💚 綠黨，並隨機抽出背景：<strong>政治／富豪／角頭／普通人</strong> 各具專用資源與互剋牌！</p>
+            <h4>🔄 每回合戰術換牌</h4>
+            <p>每回合提供 <strong>1 次免費換牌</strong>，點擊「🔄 換牌」可選 1～2 張非詛咒手牌換抽新牌；牌庫內也新增 <strong>重寫帶風向劇本 / 戰情室急轉議題</strong> 大換手卡！</p>
+            <h4>💩 高髒汙對立場堅定族群的抗性</h4>
+            <p>當候選人髒汙過高（>= 45 受損、>= 70 信用崩盤），使用謠言／抹黑效果卡將<strong>難以動搖立場堅定（💪 |立場| >= 2）的對立族群</strong>。</p>
           </div>
         </div>
       </div>
@@ -660,6 +666,7 @@
 
           <div class="inspect-actions">
             <button type="button" class="btn-solid primary full-width" id="btn-inspect-play">⚡ 確認打出此牌</button>
+            <button type="button" class="btn-outline full-width hidden" id="btn-inspect-redraw">🔄 棄置並免費換抽 1 張</button>
             <button type="button" class="btn-outline full-width" id="btn-inspect-close">返回手牌</button>
           </div>
         </div>

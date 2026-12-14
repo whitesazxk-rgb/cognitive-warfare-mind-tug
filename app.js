@@ -73,6 +73,8 @@
     selectedHandIdx: null,
     inspectingHandIdx: null,
     pendingTargetType: null,
+    redrawMode: false,
+    redrawSelected: [],
     aiTurnBusy: false,
     resultShown: false,
     oppMood: 'idle',
@@ -760,6 +762,7 @@
       const stanceStr = v.stance > 0 ? `+${v.stance}` : `${v.stance}`;
       const flags =
         (v.shield ? '🛡️' : '') +
+        (Math.abs(v.stance) >= 2 ? '💪' : '') +
         (v.fog > 0 ? `🌫️${v.fog}` : '') +
         (v.apathy > 0 ? `😶${v.apathy}` : '') +
         (v.coerced ? '⚠️' : '');
@@ -804,9 +807,26 @@
     const endTurnBtn = $('end-turn-btn');
     endTurnBtn.disabled = !isMyTurn || state.aiTurnBusy;
 
+    const redrawsLeft = pub.redrawsLeft != null ? pub.redrawsLeft : 0;
+    const redrawBtn = $('btn-redraw-mode');
+    const redrawConfirmBtn = $('btn-redraw-confirm');
+    if (redrawBtn) {
+      redrawBtn.disabled = !isMyTurn || state.aiTurnBusy || (redrawsLeft <= 0 && !state.redrawMode);
+      redrawBtn.classList.toggle('active', state.redrawMode);
+      redrawBtn.textContent = state.redrawMode ? '取消換牌' : `🔄 換牌${redrawsLeft > 0 ? '' : '(0)'}`;
+    }
+    if (redrawConfirmBtn) {
+      redrawConfirmBtn.classList.toggle('hidden', !state.redrawMode || state.redrawSelected.length === 0);
+      redrawConfirmBtn.textContent = `確認換(${state.redrawSelected.length})`;
+    }
+
     const hintBar = $('action-hint-bar');
     const cancelBtn = $('cancel-select-btn');
-    if (state.pendingTargetType) {
+    if (state.redrawMode) {
+      hintBar.classList.remove('hidden');
+      hintBar.textContent = `🔄 換牌模式：點選 1～2 張非詛咒手牌後按「確認換」(${state.redrawSelected.length}/2)`;
+      cancelBtn.classList.add('hidden');
+    } else if (state.pendingTargetType) {
       const selCard =
         myPlayer && Array.isArray(myPlayer.hand) && state.selectedHandIdx !== null
           ? myPlayer.hand[state.selectedHandIdx]
@@ -834,14 +854,18 @@
       const canAfford = isMyTurn && !state.aiTurnBusy && myPlayer.ap >= cost;
       const coatInfo = card.coating && CardsData.CARD_COATINGS ? CardsData.CARD_COATINGS[card.coating] : null;
       const isSelected = state.selectedHandIdx === idx;
+      const isRedrawPicked = state.redrawMode && state.redrawSelected.includes(idx);
       btn.className =
         'hand-card-mobile' +
         (isSelected ? ' selected' : '') +
-        (!canAfford ? ' unplayable' : '') +
+        (isRedrawPicked ? ' redraw-picked' : '') +
+        (!canAfford && !state.redrawMode ? ' unplayable' : '') +
         (card.isCurse ? ' is-curse' : '') +
         (card.isPower ? ' is-power' : '');
 
-      const badgeText = card.isCurse
+      const badgeText = isRedrawPicked
+        ? '🔄 已選換牌'
+        : card.isCurse
         ? '☠️ 詛咒'
         : card.isPower
         ? '⚡ 永久'
@@ -862,6 +886,24 @@
 
       btn.addEventListener('click', () => {
         unlockAudioOnce();
+        if (state.redrawMode) {
+          if (card.isCurse) {
+            showToast('☠️ 詛咒卡無法免費換牌，請花 1 AP 澄清銷毀！');
+            return;
+          }
+          const pos = state.redrawSelected.indexOf(idx);
+          if (pos !== -1) {
+            state.redrawSelected.splice(pos, 1);
+          } else if (state.redrawSelected.length >= 2) {
+            showToast('每次最多選 2 張手牌進行更換！');
+            return;
+          } else {
+            state.redrawSelected.push(idx);
+          }
+          if (Sfx) Sfx.hover();
+          renderBattle();
+          return;
+        }
         openCardInspectModal(idx);
       });
       handGrid.appendChild(btn);
@@ -1089,12 +1131,39 @@
     }
 
     if (Sfx) Sfx.hover();
+    const inspectRedrawBtn = $('btn-inspect-redraw');
+    if (inspectRedrawBtn) {
+      const canRedrawThis = isMyTurn && !state.aiTurnBusy && (pub.redrawsLeft || 0) > 0 && !card.isCurse;
+      inspectRedrawBtn.classList.toggle('hidden', !canRedrawThis);
+    }
     $('card-inspect-modal').classList.remove('hidden');
+  }
+
+  function executeRedrawCards(indices) {
+    closeCardInspectModal();
+    state.redrawMode = false;
+    state.redrawSelected = [];
+    if (state.mode === 'online' && state.onlineClient) {
+      state.onlineClient.redrawCards(indices);
+      if (Sfx) Sfx.drawCard();
+      return;
+    }
+    if (!state.engine) return;
+    const res = state.engine.redrawCards(state.playerSide, indices);
+    if (!res.ok) {
+      showToast(res.message || '換牌失敗');
+    } else {
+      if (Sfx) Sfx.drawCard();
+      showToast(`🔄 已更換 ${res.discardedCount} 張手牌！`);
+    }
+    renderBattle();
   }
 
   function executePlayCard(handIndex, targetId) {
     closeCardInspectModal();
     closeRailInspectModal();
+    state.redrawMode = false;
+    state.redrawSelected = [];
     state.selectedHandIdx = null;
     state.pendingTargetType = null;
 
@@ -1127,6 +1196,8 @@
     unlockAudioOnce();
     closeCardInspectModal();
     closeRailInspectModal();
+    state.redrawMode = false;
+    state.redrawSelected = [];
     state.selectedHandIdx = null;
     state.pendingTargetType = null;
 
@@ -1780,6 +1851,24 @@
       state.selectedHandIdx = null;
       state.pendingTargetType = null;
       renderBattle();
+    });
+    $('btn-redraw-mode').addEventListener('click', () => {
+      unlockAudioOnce();
+      state.selectedHandIdx = null;
+      state.pendingTargetType = null;
+      state.redrawMode = !state.redrawMode;
+      state.redrawSelected = [];
+      renderBattle();
+    });
+    $('btn-redraw-confirm').addEventListener('click', () => {
+      if (state.redrawSelected.length > 0) {
+        executeRedrawCards(state.redrawSelected.slice());
+      }
+    });
+    $('btn-inspect-redraw').addEventListener('click', () => {
+      if (state.inspectingHandIdx !== null) {
+        executeRedrawCards([state.inspectingHandIdx]);
+      }
     });
 
     // 手牌放大檢視確認彈窗

@@ -28,6 +28,12 @@
       if (engine.hasPower && engine.hasPower(side, card.id)) return -35;
       return engine.turn <= 4 ? 28 : 17;
     }
+    if (card.id === 'M31' || card.id === 'D31') {
+      const player = engine.players[side];
+      const keepCurses = player.hand.filter((c) => c !== card && !c.isCurse).length;
+      if (keepCurses >= 2 && player.ap >= 2) return 15;
+      return 4;
+    }
     const id = card.id || '';
     const isBgOrInc =
       id.startsWith('BG_') ||
@@ -288,6 +294,15 @@
 
     if (profile && profile.preferredIds && profile.preferredIds.includes(card.id)) {
       score += 4;
+    }
+
+    // 高髒汙時減少對立場堅定選民使用謠言/抹黑卡的預期收益
+    if (targetId && engine.dirt && (engine.dirt.manipulator || 0) >= 45) {
+      const tv = engine.getVoter(targetId);
+      const isRumor = card.isDisinfo || card.goesToTrack || card.isHypnosis || (card.tags && (card.tags.includes('disinfo') || card.tags.includes('fog') || card.tags.includes('smear') || card.tags.includes('hypnosis')));
+      if (tv && tv.stance >= 2 && isRumor) {
+        score -= (engine.dirt.manipulator >= 70 ? 18 : 10);
+      }
     }
 
     score = adjustCoatingScore(engine, card, score);
@@ -659,6 +674,14 @@
       const targetLabel = targetVoter ? targetVoter.name : '關鍵選區';
       const tags = card.tags || [];
       const id = card.id || '';
+
+      if (id === 'M31' || id === 'D31') {
+        return {
+          icon: '🔄',
+          label: '預備重整手牌與節奏',
+          detail: '對手計畫棄牌重抽新戰術卡，蓄積後續攻勢'
+        };
+      }
 
       if (card.isCurse) {
         return {
