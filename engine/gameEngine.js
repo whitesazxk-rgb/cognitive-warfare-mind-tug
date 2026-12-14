@@ -33,6 +33,10 @@
   function resolveInstitutions(cfg) {
     const ids = ['legislative', 'executive', 'local', 'presidential'];
     const result = {};
+    if (cfg === 'none') {
+      ids.forEach((id) => { result[id] = 'neutral'; });
+      return result;
+    }
     if (!cfg || cfg === 'random' || cfg.mode === 'random') {
       const order = shuffle(ids);
       result[order[0]] = 'manipulator';
@@ -54,7 +58,17 @@
       this.maxTurns = opts.maxTurns || 8;
       this.selectedCityId = opts.cityId || 'random';
       this.selectedInstitutions = opts.institutions || 'random';
-      this.reset(this.selectedCityId, this.selectedInstitutions);
+      this.campaign = opts.campaign || null;
+      this.reset(this.selectedCityId, this.selectedInstitutions, this.campaign);
+    }
+
+    hasRelic(side, relicId) {
+      return !!(
+        this.campaign &&
+        this.campaign.playerSide === side &&
+        Array.isArray(this.campaign.relicIds) &&
+        this.campaign.relicIds.includes(relicId)
+      );
     }
 
     pickCity(cityId) {
@@ -95,7 +109,9 @@
         nextTrackInstantStage2: false,
         nextDefCostDiscount: 0,
         coercionComboUsed: false,
-        reconcileComboUsed: false
+        reconcileComboUsed: false,
+        relicSpinUsed: false,
+        relicRallyUsed: false
       };
     }
 
@@ -106,12 +122,15 @@
       };
     }
 
-    reset(cityId, institutionsCfg) {
+    reset(cityId, institutionsCfg, campaignCfg) {
       if (cityId !== undefined) {
         this.selectedCityId = cityId;
       }
       if (institutionsCfg !== undefined) {
         this.selectedInstitutions = institutionsCfg;
+      }
+      if (campaignCfg !== undefined) {
+        this.campaign = campaignCfg;
       }
       this.city = this.pickCity(this.selectedCityId);
       this.institutions = resolveInstitutions(this.selectedInstitutions);
@@ -119,9 +138,24 @@
       this.activeSide = 'manipulator';
       this.gameOver = false;
       this.winner = null;
-      this.trust = 55;
+      this.trust = clamp(
+        this.campaign && typeof this.campaign.startTrust === 'number' ? this.campaign.startTrust : 55,
+        0,
+        100
+      );
       this.polarization = 25;
-      this.dirt = { manipulator: 0, defender: 0 };
+      this.dirt = {
+        manipulator: clamp(
+          (this.campaign && this.campaign.startDirt && this.campaign.startDirt.manipulator) || 0,
+          0,
+          100
+        ),
+        defender: clamp(
+          (this.campaign && this.campaign.startDirt && this.campaign.startDirt.defender) || 0,
+          0,
+          100
+        )
+      };
       this.nextTrackUid = 1;
       this.logs = [];
       this.track = [];
@@ -132,10 +166,15 @@
       this.roundState = this._freshRoundState();
       this.lastEvents = [];
 
+      const regionalVotes =
+        typeof CardsData.generateRegionalVotes === 'function'
+          ? CardsData.generateRegionalVotes(this.city)
+          : null;
+
       this.voters = CardsData.VOTER_BLOCS.map((v) => ({
         id: v.id,
         name: v.name,
-        baseVotes: v.baseVotes,
+        baseVotes: (regionalVotes && regionalVotes[v.id]) || v.baseVotes,
         stance: v.initialStance,
         trait: v.trait,
         shield: false,
@@ -144,8 +183,14 @@
         coerced: false
       }));
 
-      const manipDeck = buildDeck(CardsData.MANIPULATOR_CARDS);
-      const defDeck = buildDeck(CardsData.DEFENDER_CARDS);
+      const manipDeck =
+        this.campaign && this.campaign.playerSide === 'manipulator' && Array.isArray(this.campaign.customDeck)
+          ? shuffle(this.campaign.customDeck.map((c) => Object.assign({}, c)))
+          : buildDeck(CardsData.MANIPULATOR_CARDS);
+      const defDeck =
+        this.campaign && this.campaign.playerSide === 'defender' && Array.isArray(this.campaign.customDeck)
+          ? shuffle(this.campaign.customDeck.map((c) => Object.assign({}, c)))
+          : buildDeck(CardsData.DEFENDER_CARDS);
       const priorityManip = [];
       const priorityDef = [];
       const manipInstNames = [];
@@ -196,14 +241,45 @@
 
       this.drawToHand('manipulator', 5);
       this.drawToHand('defender', 5);
+
+      const top2 = this.voters.slice().sort((a, b) => b.baseVotes - a.baseVotes).slice(0, 2);
+      const coreDesc = top2.map((v) => `${v.name} ${v.baseVotes} 票`).join('、');
       this.addLog(
-        `第 1 回合開始：202X ${this.city.name}${this.city.officeTitle}選戰揭幕！抹黑候選人控【${manipInstNames.join('、') || '無'}】｜陽光候選人控【${defInstNames.join('、') || '無'}】。`
+        `第 1 回合開始：202X ${this.city.name}${this.city.officeTitle}選戰揭幕！本區核心票倉：${coreDesc}｜抹黑控【${manipInstNames.join('、') || '無'}】｜陽光控【${defInstNames.join('、') || '無'}】。`
       );
+
+      if (this.campaign && this.campaign.playerSide) {
+        const cSide = this.campaign.playerSide;
+        if (this.campaign.startBonusAp) {
+          this.players[cSide].ap += this.campaign.startBonusAp;
+          this.addLog(`【戰役紅利】首回合獲得額外 +${this.campaign.startBonusAp} AP！`);
+        }
+        if (this.hasRelic(cSide, 'fact_alliance')) {
+          top2.forEach((v) => { v.shield = true; });
+          this.addLog(`【🛡️ 事實查核聯盟背書】開局替 ${top2.map((v) => v.name).join('、')} 掛上【清醒護盾】！`);
+        }
+        if (this.hasRelic(cSide, 'grassroots_boss') && top2[0]) {
+          this.shiftStance(top2[0], cSide === 'defender' ? 1 : -1, { canBeShielded: false });
+          this.addLog(`【🤝 地方派系大樁腳】最大票倉 ${top2[0].name} 開局偏向我方 +1 立場！`);
+        }
+        if (cSide === 'defender' && this.hasRelic(cSide, 'cyber_chief')) {
+          this.drawCards('defender', 1);
+          this.addLog('【📱 數位操盤總管】開局額外抽 1 張手牌！');
+        }
+        if (this.campaign.bossMod) {
+          this.addLog(`【👑 最終決戰 Boss 體制：${this.campaign.bossMod.name}】${this.campaign.bossMod.desc}`);
+        }
+      }
     }
 
-    adjustDirt(side, delta) {
+    adjustDirt(side, delta, opts) {
       if (!delta || !this.dirt || this.dirt[side] === undefined) return;
-      this.dirt[side] = clamp(this.dirt[side] + delta, 0, 100);
+      const before = this.dirt[side];
+      this.dirt[side] = clamp(before + delta, 0, 100);
+      if (delta < 0 && before > 0 && !(opts && opts.fromRelicPassive) && this.hasRelic(side, 'clean_cpa')) {
+        this.trust = clamp(this.trust + 3, 0, 100);
+        this.addLog('【🧾 透明會計師】清查帳目降低髒汙，額外回復 +3 社會信任！');
+      }
     }
 
     handleBrokenFakeBribe(item) {
@@ -609,6 +685,46 @@
       this.players.manipulator.ap = this.players.manipulator.maxAp;
       this.players.defender.ap = this.players.defender.maxAp;
 
+      // 選戰之路：競選幕僚每回合被動 & 第 4 關 Boss 被動技能
+      if (this.campaign && this.campaign.playerSide) {
+        const cSide = this.campaign.playerSide;
+        const oppSide = cSide === 'defender' ? 'manipulator' : 'defender';
+        if (this.hasRelic(cSide, 'clean_cpa') && (this.dirt[cSide] || 0) > 0) {
+          this.adjustDirt(cSide, -6, { fromRelicPassive: true });
+          this.addLog('【🧾 透明會計師】回合初自動清理我方髒汙 -6！');
+        }
+        if (this.hasRelic(cSide, 'paparazzi') && (this.dirt[oppSide] || 0) >= 40) {
+          this.players[cSide].ap += 1;
+          this.addLog(`【🕵️ 資深狗仔爆料王】對手髒汙達 ${this.dirt[oppSide]}，我方本回合 +1 AP！`);
+        }
+        if (this.campaign.bossMod && [2, 4, 6].includes(this.turn)) {
+          if (this.campaign.bossMod.id === 'boss_media_machine') {
+            const picked = shuffle(this.voters).slice(0, 2);
+            picked.forEach((v) => this.addFog(v, 1));
+            this.adjustPolarization(8, 'neutral');
+            this.addLog(`【👑 Boss 被動：全國媒體一條龍】${picked.map((v) => v.name).join('、')} +1 霧氣、撕裂 +8！`);
+            this.pushFxEvent({
+              kind: 'news',
+              title: '👑 Boss 被動：全國媒體一條龍！',
+              detail: `${picked.map((v) => v.name).join('、')} 遭媒體洗腦 +1 霧氣！`,
+              side: 'neutral',
+              targetVoterId: null
+            });
+          } else if (this.campaign.bossMod.id === 'boss_special_prosecutor' && (this.dirt[cSide] || 0) >= 35) {
+            this.players[cSide].ap = Math.max(1, this.players[cSide].ap - 1);
+            this.trust = clamp(this.trust - 5, 0, 100);
+            this.addLog('【👑 Boss 被動：司法檢調特偵組】我方髒汙 >= 35 遭立案調查，本回合 -1 AP、信任 -5！');
+            this.pushFxEvent({
+              kind: 'news',
+              title: '👑 Boss 被動：特偵組約談！',
+              detail: '我方髒汙過高遭調查，本回合行動點 -1、信任 -5！',
+              side: 'neutral',
+              targetVoterId: null
+            });
+          }
+        }
+      }
+
       this.drawToHand('manipulator', 5);
       this.drawToHand('defender', 5);
     }
@@ -667,6 +783,44 @@
       }
 
       this.resolvePostPlayEffectsAndCombos(side, card, targetId, outcomeMsg, preHadFogOnTarget);
+
+      // 選戰之路：幕僚出牌觸發與 ★+ 升級強化結算
+      const oppSide = side === 'defender' ? 'manipulator' : 'defender';
+      if (this.hasRelic(side, 'rally_host') && card.isRally && !this.turnState.relicRallyUsed) {
+        this.turnState.relicRallyUsed = true;
+        this.players[side].ap += 1;
+        this.drawCards(side, 1);
+        this.addLog('【🎙️ 金牌造勢主持人】首張造勢卡觸發全場沸騰：抽 1 牌並返還 +1 AP！');
+      }
+      if (
+        this.hasRelic(side, 'spin_doctor') &&
+        (card.dirtGain || card.oppDirtGain || (card.selfDirtDelta && card.selfDirtDelta < 0)) &&
+        !this.turnState.relicSpinUsed
+      ) {
+        this.turnState.relicSpinUsed = true;
+        this.adjustDirt(side, -4, { fromRelicPassive: true });
+        this.adjustDirt(oppSide, 4);
+        this.addLog('【🎭 危機公關操盤手】順勢轉移焦點：自身髒汙 -4、對手髒汙 +4！');
+      }
+      if (card.upgradedBonus) {
+        if (side === 'defender') {
+          if (card.targetType === 'voter' && targetId) {
+            const v = this.getVoter(targetId);
+            if (v) this.shiftStance(v, 1);
+          } else {
+            this.trust = clamp(this.trust + 3, 0, 100);
+          }
+          this.addLog(`【★+ 升級強化】「${card.name}」發揮進階效益！`);
+        } else {
+          if (card.targetType === 'voter' && targetId) {
+            const v = this.getVoter(targetId);
+            if (v) this.shiftStance(v, -1, { canBeShielded: true, sourceName: card.name });
+          } else {
+            this.adjustDirt('defender', 6);
+          }
+          this.addLog(`【★+ 升級強化】「${card.name}」發揮進階威力！`);
+        }
+      }
 
       this.turnState.playedTags = this.turnState.playedTags.concat(card.tags || []);
 
@@ -872,8 +1026,9 @@
         }
         const baseStage = card.startStage || 1;
         const boostedByHypno = this.turnState.nextTrackInstantStage2 && baseStage === 1;
+        const boostedByRelic = this.hasRelic('manipulator', 'cyber_chief') && baseStage === 1;
         if (boostedByHypno) this.turnState.nextTrackInstantStage2 = false;
-        const entryStage = this.turn >= 6 || boostedByHypno ? 2 : baseStage;
+        const entryStage = this.turn >= 6 || boostedByHypno || boostedByRelic ? 2 : baseStage;
         const accelerated = entryStage === 2 && baseStage === 1;
         this.track.push({
           uid: `trk-${this.nextTrackUid++}`,
@@ -1896,7 +2051,17 @@
         logs: this.logs.slice(),
         city: Object.assign({}, this.city),
         turnEvent: this.getTurnEvent(this.turn),
-        lastEvents: filteredEvents
+        lastEvents: filteredEvents,
+        campaign: this.campaign
+          ? {
+              stageIndex: this.campaign.stageIndex,
+              stageTitle: this.campaign.stageTitle,
+              officeLabel: this.campaign.officeLabel,
+              relicIds: (this.campaign.relicIds || []).slice(),
+              bossName: this.campaign.bossMod ? this.campaign.bossMod.name : null,
+              bossDesc: this.campaign.bossMod ? this.campaign.bossMod.desc : null
+            }
+          : null
       };
     }
   }

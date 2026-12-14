@@ -1004,29 +1004,80 @@
   ];
 
   const TAIWAN_CITIES = [
-    { id: 'taipei', name: '臺北市', officeTitle: '市長', regionTag: '都會樞紐' },
-    { id: 'new_taipei', name: '新北市', officeTitle: '市長', regionTag: '多元衛星城' },
-    { id: 'taoyuan', name: '桃園市', officeTitle: '市長', regionTag: '國門與青壯重鎮' },
-    { id: 'taichung', name: '臺中市', officeTitle: '市長', regionTag: '中台灣核心' },
-    { id: 'tainan', name: '臺南市', officeTitle: '市長', regionTag: '古都科技城' },
-    { id: 'kaohsiung', name: '高雄市', officeTitle: '市長', regionTag: '海港工業大城' },
-    { id: 'keelung', name: '基隆市', officeTitle: '市長', regionTag: '北台灣港灣' },
-    { id: 'hsinchu_city', name: '新竹市', officeTitle: '市長', regionTag: '半導體聚落' },
-    { id: 'chiayi_city', name: '嘉義市', officeTitle: '市長', regionTag: '雲嘉人文中心' },
-    { id: 'hsinchu_county', name: '新竹縣', officeTitle: '縣長', regionTag: '科技與客庄交會' },
-    { id: 'miaoli', name: '苗栗縣', officeTitle: '縣長', regionTag: '山海慢城' },
-    { id: 'changhua', name: '彰化縣', officeTitle: '縣長', regionTag: '百萬大縣農工重鎮' },
-    { id: 'nantou', name: '南投縣', officeTitle: '縣長', regionTag: '內陸觀光山城' },
-    { id: 'yunlin', name: '雲林縣', officeTitle: '縣長', regionTag: '農業大縣' },
-    { id: 'chiayi_county', name: '嘉義縣', officeTitle: '縣長', regionTag: '農工轉型基地' },
-    { id: 'pingtung', name: '屏東縣', officeTitle: '縣長', regionTag: '國境之南' },
-    { id: 'yilan', name: '宜蘭縣', officeTitle: '縣長', regionTag: '蘭陽平原門戶' },
-    { id: 'hualien', name: '花蓮縣', officeTitle: '縣長', regionTag: '東岸縱谷門戶' },
-    { id: 'taitung', name: '臺東縣', officeTitle: '縣長', regionTag: '南迴太平洋岸' },
-    { id: 'penghu', name: '澎湖縣', officeTitle: '縣長', regionTag: '海峽離島前線' },
-    { id: 'kinmen', name: '金門縣', officeTitle: '縣長', regionTag: '離島戰略前線' },
-    { id: 'lienchiang', name: '連江縣', officeTitle: '縣長', regionTag: '馬祖群島前哨' }
+    { id: 'taipei', name: '臺北市', officeTitle: '市長', regionTag: '都會樞紐', voteProfile: { office: 30, youth: 24, elder: 14, rational: 24, grassroots: 8 } },
+    { id: 'new_taipei', name: '新北市', officeTitle: '市長', regionTag: '多元衛星城', voteProfile: { office: 28, youth: 23, elder: 17, rational: 18, grassroots: 14 } },
+    { id: 'taoyuan', name: '桃園市', officeTitle: '市長', regionTag: '國門與青壯重鎮', voteProfile: { office: 27, youth: 28, elder: 14, rational: 18, grassroots: 13 } },
+    { id: 'taichung', name: '臺中市', officeTitle: '市長', regionTag: '中台灣核心', voteProfile: { office: 24, youth: 25, elder: 16, rational: 19, grassroots: 16 } },
+    { id: 'tainan', name: '臺南市', officeTitle: '市長', regionTag: '古都科技城', voteProfile: { office: 20, youth: 23, elder: 21, rational: 16, grassroots: 20 } },
+    { id: 'kaohsiung', name: '高雄市', officeTitle: '市長', regionTag: '海港工業大城', voteProfile: { office: 22, youth: 22, elder: 20, rational: 15, grassroots: 21 } },
+    { id: 'keelung', name: '基隆市', officeTitle: '市長', regionTag: '北台灣港灣', voteProfile: { office: 23, youth: 17, elder: 25, rational: 15, grassroots: 20 } },
+    { id: 'hsinchu_city', name: '新竹市', officeTitle: '市長', regionTag: '半導體聚落', voteProfile: { office: 32, youth: 29, elder: 9, rational: 23, grassroots: 7 } },
+    { id: 'chiayi_city', name: '嘉義市', officeTitle: '市長', regionTag: '雲嘉人文中心', voteProfile: { office: 19, youth: 20, elder: 24, rational: 19, grassroots: 18 } },
+    { id: 'hsinchu_county', name: '新竹縣', officeTitle: '縣長', regionTag: '科技與客庄交會', voteProfile: { office: 28, youth: 24, elder: 14, rational: 16, grassroots: 18 } },
+    { id: 'miaoli', name: '苗栗縣', officeTitle: '縣長', regionTag: '山海慢城', voteProfile: { office: 13, youth: 12, elder: 29, rational: 12, grassroots: 34 } },
+    { id: 'changhua', name: '彰化縣', officeTitle: '縣長', regionTag: '百萬大縣農工重鎮', voteProfile: { office: 17, youth: 16, elder: 25, rational: 13, grassroots: 29 } },
+    { id: 'nantou', name: '南投縣', officeTitle: '縣長', regionTag: '內陸觀光山城', voteProfile: { office: 12, youth: 13, elder: 30, rational: 13, grassroots: 32 } },
+    { id: 'yunlin', name: '雲林縣', officeTitle: '縣長', regionTag: '農業大縣', voteProfile: { office: 10, youth: 11, elder: 31, rational: 10, grassroots: 38 } },
+    { id: 'chiayi_county', name: '嘉義縣', officeTitle: '縣長', regionTag: '農工轉型基地', voteProfile: { office: 11, youth: 12, elder: 32, rational: 11, grassroots: 34 } },
+    { id: 'pingtung', name: '屏東縣', officeTitle: '縣長', regionTag: '國境之南', voteProfile: { office: 13, youth: 15, elder: 27, rational: 13, grassroots: 32 } },
+    { id: 'yilan', name: '宜蘭縣', officeTitle: '縣長', regionTag: '蘭陽平原門戶', voteProfile: { office: 16, youth: 18, elder: 24, rational: 16, grassroots: 26 } },
+    { id: 'hualien', name: '花蓮縣', officeTitle: '縣長', regionTag: '東岸縱谷門戶', voteProfile: { office: 14, youth: 15, elder: 26, rational: 13, grassroots: 32 } },
+    { id: 'taitung', name: '臺東縣', officeTitle: '縣長', regionTag: '南迴太平洋岸', voteProfile: { office: 12, youth: 14, elder: 27, rational: 12, grassroots: 35 } },
+    { id: 'penghu', name: '澎湖縣', officeTitle: '縣長', regionTag: '海峽離島前線', voteProfile: { office: 12, youth: 13, elder: 29, rational: 13, grassroots: 33 } },
+    { id: 'kinmen', name: '金門縣', officeTitle: '縣長', regionTag: '離島戰略前線', voteProfile: { office: 11, youth: 12, elder: 31, rational: 12, grassroots: 34 } },
+    { id: 'lienchiang', name: '連江縣', officeTitle: '縣長', regionTag: '馬祖群島前哨', voteProfile: { office: 12, youth: 11, elder: 30, rational: 12, grassroots: 35 } }
   ];
+
+  function generateRegionalVotes(city) {
+    const keys = ['office', 'youth', 'elder', 'rational', 'grassroots'];
+    const profile = (city && city.voteProfile) || {
+      office: 24,
+      youth: 22,
+      elder: 20,
+      rational: 18,
+      grassroots: 16
+    };
+    const sortedTop2 = keys
+      .slice()
+      .sort((a, b) => (profile[b] || 20) - (profile[a] || 20))
+      .slice(0, 2);
+    const boostedKey = sortedTop2[Math.floor(Math.random() * sortedTop2.length)];
+
+    const weights = {};
+    let weightSum = 0;
+    keys.forEach((k) => {
+      const mult = 0.78 + Math.random() * 0.48;
+      const w = (profile[k] || 20) * mult + (k === boostedKey ? 4 : 0);
+      weights[k] = w;
+      weightSum += w;
+    });
+
+    // 保留每群至少 6 票後，依剩餘 70 票按地區權重分配，確保總和精準 100 票
+    const minFloor = 6;
+    const distributable = 100 - minFloor * keys.length;
+    const rawExtra = keys.map((k) => {
+      const exact = (weights[k] / weightSum) * distributable;
+      const base = Math.floor(exact);
+      return { key: k, base, frac: exact - base, weight: weights[k] };
+    });
+
+    const votes = {};
+    let allocated = minFloor * keys.length;
+    rawExtra.forEach((item) => {
+      votes[item.key] = minFloor + item.base;
+      allocated += item.base;
+    });
+
+    const remainders = rawExtra.slice().sort((a, b) => b.frac - a.frac);
+    let idx = 0;
+    while (allocated < 100) {
+      votes[remainders[idx % remainders.length].key] += 1;
+      allocated += 1;
+      idx += 1;
+    }
+
+    return votes;
+  }
 
   const TURN_EVENTS = {
     4: {
@@ -1085,7 +1136,8 @@
     INSTITUTION_CARDS,
     AI_PROFILES,
     TURN_EVENTS,
-    RANDOM_NEWS_EVENTS
+    RANDOM_NEWS_EVENTS,
+    generateRegionalVotes
   };
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { CardsData, GameEngine, GameAI, OnlineClient, Sfx, CitySim, StarMaker } = window.MindTug;
+  const { CardsData, GameEngine, GameAI, Campaign, OnlineClient, Sfx, CitySim, StarMaker } = window.MindTug;
 
   const NICKNAME_STORAGE_KEY = 'mindtug_nickname_v1';
   const AVATAR_STORAGE_KEY = 'mindtug_avatars_v1';
@@ -240,6 +240,9 @@
     aiProfileId: 'collaborator',
     aiDifficulty: 'tactical',
     cityId: 'random',
+    campaignSide: 'defender',
+    campaignRun: null,
+    pendingNextCampaignHub: false,
     engine: null,
     remoteState: null,
     selectedHandIdx: null,
@@ -305,6 +308,8 @@
   const aiProfileOptions = document.getElementById('ai-profile-options');
   const aiDifficultySection = document.getElementById('ai-difficulty-section');
   const onlineLobbySection = document.getElementById('online-lobby-section');
+  const campaignSetupSection = document.getElementById('campaign-setup-section');
+  const campaignHubModal = document.getElementById('campaign-hub-modal');
   const startGameBtn = document.getElementById('start-game-btn');
 
   function getCurrentPublicState() {
@@ -801,6 +806,23 @@
     }
   }
 
+  function refreshCampaignResumeBox() {
+    const box = document.getElementById('campaign-resume-box');
+    const info = document.getElementById('campaign-resume-info');
+    if (!box || !Campaign) return;
+    const saved = Campaign.loadRun();
+    if (saved && (saved.status === 'playing' || saved.status === 'hub')) {
+      const st = Campaign.CAMPAIGN_STAGES[saved.stageIndex] || Campaign.CAMPAIGN_STAGES[0];
+      const sideLabel = saved.playerSide === 'defender' ? '☀️ 陽光候選人' : '🎭 抹黑候選人';
+      if (info) {
+        info.textContent = `存檔：${sideLabel}｜${st.title}｜💰 ${saved.funds} 獻金｜牌庫 ${saved.deck.length} 張｜幕僚 ${saved.relicIds.length} 位`;
+      }
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+  }
+
   function selectMode(mode, skipLeave) {
     const prevMode = state.mode;
     state.mode = mode;
@@ -810,9 +832,16 @@
     });
 
     aiProfileSection.classList.toggle('hidden', mode !== '1p-def');
-    aiDifficultySection.classList.toggle('hidden', mode === '2p' || mode === 'online');
+    aiDifficultySection.classList.toggle('hidden', mode === '2p' || mode === 'online' || mode === 'campaign');
     if (onlineLobbySection) onlineLobbySection.classList.toggle('hidden', mode !== 'online');
-    if (startGameBtn) startGameBtn.classList.toggle('hidden', mode === 'online');
+    if (campaignSetupSection) campaignSetupSection.classList.toggle('hidden', mode !== 'campaign');
+    const instSetup = document.getElementById('inst-setup-section');
+    if (instSetup) instSetup.classList.toggle('hidden', mode === 'campaign');
+    if (startGameBtn) {
+      startGameBtn.classList.toggle('hidden', mode === 'online');
+      startGameBtn.textContent = mode === 'campaign' ? '🏆 開啟全新選戰之路（第 1 關）' : '坐上牌桌・開始選戰';
+    }
+    if (mode === 'campaign') refreshCampaignResumeBox();
 
     if (prevMode === 'online' && mode !== 'online' && !skipLeave && state.online.client) {
       state.online.client.leaveRoom();
@@ -1103,6 +1132,73 @@
       });
     });
 
+    // 選戰之路陣營與存檔控制
+    document.querySelectorAll('#campaign-side-options .option-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#campaign-side-options .option-btn').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.campaignSide = btn.dataset.cside || 'defender';
+      });
+    });
+
+    const campResumeBtn = document.getElementById('campaign-resume-btn');
+    if (campResumeBtn) {
+      campResumeBtn.addEventListener('click', () => {
+        if (!Campaign) return;
+        const saved = Campaign.loadRun();
+        if (!saved) return;
+        state.mode = 'campaign';
+        state.campaignRun = saved;
+        if (saved.status === 'hub') {
+          setupModal.classList.add('hidden');
+          if (campaignHubModal) campaignHubModal.classList.remove('hidden');
+          renderCampaignHub();
+        } else {
+          startCampaignStage(saved);
+        }
+      });
+    }
+
+    const campResetBtn = document.getElementById('campaign-reset-btn');
+    if (campResetBtn) {
+      campResetBtn.addEventListener('click', () => {
+        if (Campaign) Campaign.clearRun();
+        state.campaignRun = null;
+        refreshCampaignResumeBox();
+      });
+    }
+
+    const hubSkipBtn = document.getElementById('hub-skip-reward-btn');
+    if (hubSkipBtn) {
+      hubSkipBtn.addEventListener('click', () => {
+        if (!Campaign || !state.campaignRun) return;
+        if (Campaign.skipRewardForFunds(state.campaignRun)) {
+          if (Sfx) Sfx.click();
+          renderCampaignHub();
+        }
+      });
+    }
+
+    const hubNextBtn = document.getElementById('campaign-hub-next-btn');
+    if (hubNextBtn) {
+      hubNextBtn.addEventListener('click', () => {
+        if (!Campaign || !state.campaignRun) return;
+        Campaign.advanceToNextStage(state.campaignRun);
+        if (campaignHubModal) campaignHubModal.classList.add('hidden');
+        startCampaignStage(state.campaignRun);
+      });
+    }
+
+    const hubLobbyBtn = document.getElementById('campaign-hub-lobby-btn');
+    if (hubLobbyBtn) {
+      hubLobbyBtn.addEventListener('click', () => {
+        if (Campaign && state.campaignRun) Campaign.saveRun(state.campaignRun);
+        if (campaignHubModal) campaignHubModal.classList.add('hidden');
+        setupModal.classList.remove('hidden');
+        refreshCampaignResumeBox();
+      });
+    }
+
     document.querySelectorAll('#ai-difficulty-options .option-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#ai-difficulty-options .option-btn').forEach((b) => b.classList.remove('selected'));
@@ -1136,12 +1232,20 @@
     });
     document.getElementById('play-again-btn').addEventListener('click', () => {
       resultModal.classList.add('hidden');
+      if (state.pendingNextCampaignHub && state.mode === 'campaign' && state.campaignRun) {
+        state.pendingNextCampaignHub = false;
+        if (campaignHubModal) campaignHubModal.classList.remove('hidden');
+        renderCampaignHub();
+        return;
+      }
+      state.pendingNextCampaignHub = false;
       if (state.mode === 'online' && state.online.client) {
         state.online.client.leaveRoom();
         state.online.roomCode = '';
         state.remoteState = null;
       }
       setupModal.classList.remove('hidden');
+      refreshCampaignResumeBox();
       renderLobby();
     });
 
@@ -1432,6 +1536,9 @@
     if (state.mode === '2p') return true;
     if (state.mode === '1p-def') return state.engine.activeSide === 'defender';
     if (state.mode === '1p-atk') return state.engine.activeSide === 'manipulator';
+    if (state.mode === 'campaign' && state.campaignRun) {
+      return state.engine.activeSide === state.campaignRun.playerSide;
+    }
     return false;
   }
 
@@ -1439,6 +1546,7 @@
     if (state.mode === 'online') return state.online.mySide;
     if (state.mode === '1p-def') return 'defender';
     if (state.mode === '1p-atk') return 'manipulator';
+    if (state.mode === 'campaign' && state.campaignRun) return state.campaignRun.playerSide;
     return state.engine ? state.engine.activeSide : 'defender';
   }
 
@@ -1865,8 +1973,232 @@
     state.prevLogCount = logs.length;
   }
 
+  function startCampaignStage(run) {
+    if (!Campaign || !run) return;
+    if (Sfx) Sfx.unlock();
+    setupModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    handoffModal.classList.add('hidden');
+    if (campaignHubModal) campaignHubModal.classList.add('hidden');
+
+    state.mode = 'campaign';
+    state.campaignRun = run;
+    run.status = 'playing';
+    Campaign.saveRun(run);
+
+    const opts = Campaign.buildStageEngineOptions(run);
+    state.aiProfileId = opts.aiProfileId;
+    state.aiDifficulty = opts.aiDifficulty;
+    state.remoteState = null;
+    state.engine = new GameEngine(opts);
+    state.selectedHandIdx = null;
+    state.aiBusy = false;
+    state.prevStances = {};
+    state.prevLogCount = state.engine.logs.length;
+    state.recentExplosions = [];
+    state.voterReactions = {};
+    state.engine.voters.forEach((v) => {
+      state.prevStances[v.id] = v.stance;
+    });
+    pickRandomOpponents();
+    state.live = { forceMood: null, forcedUntil: 0, lastAutoMood: 'idle' };
+    triggerTrustChatter(state.engine.trust);
+    if (CitySim) CitySim.resetEntities();
+    renderWingTabs();
+    render();
+    checkAndRunAiTurn();
+  }
+
+  function renderCampaignHub() {
+    if (!Campaign || !state.campaignRun) return;
+    const run = state.campaignRun;
+    const hub = run.pendingHub || {};
+    const curStage = Campaign.CAMPAIGN_STAGES[run.stageIndex] || Campaign.CAMPAIGN_STAGES[0];
+    const nextStage = Campaign.CAMPAIGN_STAGES[run.stageIndex + 1] || curStage;
+
+    const titleEl = document.getElementById('campaign-hub-title');
+    const subEl = document.getElementById('campaign-hub-sub');
+    const fundsEl = document.getElementById('campaign-hub-funds');
+    const nextBtn = document.getElementById('campaign-hub-next-btn');
+    const skipBtn = document.getElementById('hub-skip-reward-btn');
+
+    if (titleEl) titleEl.textContent = `🏛️ 競選總部整備室（已通過：${curStage.officeLabel}選舉）`;
+    if (subEl) subEl.textContent = `本戰賺得 +${hub.earnedFunds || 0} 獻金｜下一站：${nextStage.title}`;
+    if (fundsEl) fundsEl.textContent = `💰 政治獻金：${run.funds}`;
+    if (nextBtn) nextBtn.textContent = `🚀 出征 ${nextStage.title}`;
+    if (skipBtn) skipBtn.disabled = !!hub.rewardPicked;
+
+    const routeEl = document.getElementById('campaign-hub-route');
+    if (routeEl) {
+      routeEl.innerHTML = '';
+      Campaign.CAMPAIGN_STAGES.forEach((st, idx) => {
+        const div = document.createElement('div');
+        div.className =
+          'hub-route-step' +
+          (idx <= run.stageIndex ? ' done' : idx === run.stageIndex + 1 ? ' current' : '');
+        div.textContent = `${idx <= run.stageIndex ? '✅ ' : idx === run.stageIndex + 1 ? '🎯 ' : ''}${st.officeLabel}（${st.maxTurns}回）`;
+        routeEl.appendChild(div);
+      });
+    }
+
+    const rewardEl = document.getElementById('campaign-hub-reward');
+    if (rewardEl) {
+      rewardEl.innerHTML = '';
+      if (hub.rewardPicked) {
+        rewardEl.innerHTML = '<div style="grid-column:1/-1;color:#99f6e4;font-weight:800;">✅ 本關戰利品已領取完成！</div>';
+      } else {
+        (hub.rewardChoices || []).forEach((c, idx) => {
+          const box = document.createElement('div');
+          box.className = 'hub-choice-card';
+          box.innerHTML = `
+            <div>
+              <strong>${c.name}</strong>
+              <div style="color:#fbbf24;font-weight:800;margin:2px 0;">費用 ${c.cost} AP｜${c.code}</div>
+              <div style="color:#cbd5e1;line-height:1.35;">${c.description}</div>
+            </div>
+            <button type="button" class="btn-primary" style="padding:6px 10px;font-size:12px;">加入牌庫</button>
+          `;
+          box.querySelector('button').addEventListener('click', () => {
+            Campaign.pickRewardCard(run, idx);
+            if (Sfx) Sfx.click();
+            renderCampaignHub();
+          });
+          rewardEl.appendChild(box);
+        });
+      }
+    }
+
+    const eventEl = document.getElementById('campaign-hub-event');
+    if (eventEl) {
+      const ev = Campaign.CAMPAIGN_EVENTS.find((e) => e.id === hub.eventId);
+      if (!ev) {
+        eventEl.innerHTML = '<div style="color:var(--text-muted);">本回合風平浪靜，可專心整理牌組。</div>';
+      } else if (hub.eventResolved) {
+        eventEl.innerHTML = `
+          <div><strong>${ev.title}</strong></div>
+          <div style="margin-top:8px;color:#99f6e4;font-weight:800;">✅ 結果：${hub.eventOutcome}</div>
+        `;
+      } else {
+        eventEl.innerHTML = `
+          <div><strong>${ev.title}</strong></div>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:6px 0;">${ev.desc}</p>
+          <div class="hub-event-choices"></div>
+        `;
+        const chWrap = eventEl.querySelector('.hub-event-choices');
+        ev.choices.forEach((ch, cIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-secondary';
+          btn.style.textAlign = 'left';
+          btn.textContent = ch.label;
+          if (ch.requiresFunds && run.funds < ch.requiresFunds) btn.disabled = true;
+          btn.addEventListener('click', () => {
+            const res = Campaign.resolveEventChoice(run, cIdx);
+            if (res.ok) {
+              if (Sfx) Sfx.click();
+              renderCampaignHub();
+            }
+          });
+          chWrap.appendChild(btn);
+        });
+      }
+    }
+
+    const ownedTxt = document.getElementById('hub-owned-relics-txt');
+    if (ownedTxt) {
+      ownedTxt.textContent =
+        run.relicIds.length === 0
+          ? '尚無幕僚'
+          : run.relicIds
+              .map((rid) => {
+                const r = Campaign.CAMPAIGN_RELICS.find((x) => x.id === rid);
+                return r ? `${r.icon}${r.name}` : rid;
+              })
+              .join('、');
+    }
+
+    const relicGrid = document.getElementById('campaign-hub-relics');
+    if (relicGrid) {
+      relicGrid.innerHTML = '';
+      if (!hub.shopRelics || hub.shopRelics.length === 0) {
+        relicGrid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);">本輪幕僚名額已招募完畢。</div>';
+      } else {
+        hub.shopRelics.forEach((rel) => {
+          const box = document.createElement('div');
+          box.className = 'hub-choice-card';
+          box.innerHTML = `
+            <div>
+              <strong>${rel.icon} ${rel.name}</strong>
+              <div style="color:#fbbf24;font-weight:800;margin:2px 0;">招募費：${rel.cost} 獻金</div>
+              <div style="color:#cbd5e1;line-height:1.35;">${rel.desc}</div>
+            </div>
+            <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;">招募幕僚（💰${rel.cost}）</button>
+          `;
+          const btn = box.querySelector('button');
+          if (run.funds < rel.cost) btn.disabled = true;
+          btn.addEventListener('click', () => {
+            const res = Campaign.buyRelic(run, rel.id);
+            if (res.ok) {
+              if (Sfx) Sfx.click();
+              renderCampaignHub();
+            }
+          });
+          relicGrid.appendChild(box);
+        });
+      }
+    }
+
+    const deckCountEl = document.getElementById('hub-deck-count');
+    if (deckCountEl) deckCountEl.textContent = String(run.deck.length);
+
+    const deckGrid = document.getElementById('campaign-hub-deck');
+    if (deckGrid) {
+      deckGrid.innerHTML = '';
+      run.deck.forEach((card) => {
+        const item = document.createElement('div');
+        item.className = 'hub-deck-item' + (card.upgraded ? ' upgraded' : '');
+        item.innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:4px;">
+              <strong>${card.name}</strong>
+              <span style="color:#fbbf24;font-weight:900;">${card.cost}AP</span>
+            </div>
+            <div style="color:#cbd5e1;font-size:11.5px;margin-top:3px;line-height:1.3;">${card.description}</div>
+          </div>
+          <div class="hub-deck-actions">
+            <button type="button" class="hub-mini-btn upg-btn">${card.upgraded ? '已升級' : `⬆️ 升級 (${run.upgradeCost})`}</button>
+            <button type="button" class="hub-mini-btn rem-btn">🗑️ 移除 (${run.removeCost})</button>
+          </div>
+        `;
+        const upgBtn = item.querySelector('.upg-btn');
+        const remBtn = item.querySelector('.rem-btn');
+        if (card.upgraded || run.funds < (run.upgradeCost || 60)) upgBtn.disabled = true;
+        if (run.deck.length <= 6 || run.funds < (run.removeCost || 50)) remBtn.disabled = true;
+        upgBtn.addEventListener('click', () => {
+          if (Campaign.upgradeDeckCard(run, card.uid).ok) {
+            if (Sfx) Sfx.click();
+            renderCampaignHub();
+          }
+        });
+        remBtn.addEventListener('click', () => {
+          if (Campaign.removeDeckCard(run, card.uid).ok) {
+            if (Sfx) Sfx.click();
+            renderCampaignHub();
+          }
+        });
+        deckGrid.appendChild(item);
+      });
+    }
+  }
+
   function startNewGame() {
     if (state.mode === 'online') return;
+    if (state.mode === 'campaign' && Campaign) {
+      const freshRun = Campaign.createRun(state.campaignSide);
+      Campaign.saveRun(freshRun);
+      startCampaignStage(freshRun);
+      return;
+    }
     if (Sfx) Sfx.unlock();
     setupModal.classList.add('hidden');
     resultModal.classList.add('hidden');
@@ -1899,7 +2231,8 @@
     const active = state.engine.activeSide;
     const shouldAiAct =
       (state.mode === '1p-def' && active === 'manipulator') ||
-      (state.mode === '1p-atk' && active === 'defender');
+      (state.mode === '1p-atk' && active === 'defender') ||
+      (state.mode === 'campaign' && state.campaignRun && active !== state.campaignRun.playerSide);
 
     if (!shouldAiAct) return;
 
@@ -2068,16 +2401,49 @@
     const summaryEl = document.getElementById('result-summary');
     const tbody = document.getElementById('result-tbody');
 
+    const playAgainBtn = document.getElementById('play-again-btn');
+    state.pendingNextCampaignHub = false;
+    if (playAgainBtn) playAgainBtn.textContent = '返回大廳 / 開新局';
+
     const city = pub.city;
-    if (winSide === 'defender') {
+    if (state.mode === 'campaign' && state.campaignRun && Campaign) {
+      const run = state.campaignRun;
+      const won = winSide === run.playerSide;
+      if (won) {
+        const campRes = Campaign.completeStageVictory(run, votes, pub.dirt);
+        if (campRes.finishedCampaign) {
+          titleEl.textContent = `👑 選戰之路全破！榮登總統府寶座！`;
+          titleEl.style.color = 'var(--amber-ink)';
+          summaryEl.textContent = `歷經 4 關大選最終以 ${votes.defVotes} vs ${votes.atkVotes} 票奪冠！累積 ${run.relicIds.length} 位幕僚、構築 ${run.deck.length} 張牌庫！`;
+          Campaign.clearRun();
+          state.campaignRun = null;
+        } else {
+          const curSt = Campaign.CAMPAIGN_STAGES[run.stageIndex] || Campaign.CAMPAIGN_STAGES[0];
+          titleEl.textContent = `🏆 贏得 ${curSt.title}！`;
+          titleEl.style.color = 'var(--def-ink)';
+          summaryEl.textContent = `本關賺得 +${campRes.earnedFunds} 政治獻金（總計 ${run.funds}）！防禦方 ${votes.defVotes} 票 vs 操弄方 ${votes.atkVotes} 票`;
+          state.pendingNextCampaignHub = true;
+          if (playAgainBtn) {
+            playAgainBtn.textContent = `🏛️ 進入競選總部整備（前往第 ${run.stageIndex + 2} 關）`;
+          }
+        }
+      } else {
+        const curSt = Campaign.CAMPAIGN_STAGES[run.stageIndex] || Campaign.CAMPAIGN_STAGES[0];
+        titleEl.textContent = `💔 止步於 ${curSt.title}`;
+        titleEl.style.color = 'var(--atk-ink)';
+        summaryEl.textContent = `防禦方 ${votes.defVotes} 票 vs 操弄方 ${votes.atkVotes} 票｜本輪選戰之路挑戰結束，可返回大廳重抽流派再戰！`;
+        Campaign.clearRun();
+        state.campaignRun = null;
+      }
+    } else if (winSide === 'defender') {
       titleEl.textContent = `最終開票：透明防禦方守住${city.name}！`;
       titleEl.style.color = 'var(--def-ink)';
+      summaryEl.textContent = `防禦方 ${votes.defVotes} 票 vs 操弄方 ${votes.atkVotes} 票（棄權未投 ${votes.abstainVotes} 票｜信任存摺 ${pub.trust}）`;
     } else {
       titleEl.textContent = `最終開票：認知操弄方贏得${city.name}${city.officeTitle}選戰！`;
       titleEl.style.color = 'var(--atk-ink)';
+      summaryEl.textContent = `防禦方 ${votes.defVotes} 票 vs 操弄方 ${votes.atkVotes} 票（棄權未投 ${votes.abstainVotes} 票｜信任存摺 ${pub.trust}）`;
     }
-
-    summaryEl.textContent = `防禦方 ${votes.defVotes} 票 vs 操弄方 ${votes.atkVotes} 票（棄權未投 ${votes.abstainVotes} 票｜信任存摺 ${pub.trust}）`;
 
     tbody.innerHTML = '';
     votes.breakdown.forEach((b) => {
@@ -2248,6 +2614,29 @@
         pill.title = inst.desc;
         instBar.appendChild(pill);
       });
+    }
+
+    // 選戰之路關卡與幕僚遺物條
+    const campBar = document.getElementById('campaign-hud-bar');
+    if (campBar) {
+      if (pub.campaign && Campaign) {
+        campBar.classList.remove('hidden');
+        const relicPills = (pub.campaign.relicIds || [])
+          .map((rid) => {
+            const rel = Campaign.CAMPAIGN_RELICS.find((r) => r.id === rid);
+            return rel
+              ? `<span class="campaign-relic-pill" title="${rel.desc}">${rel.icon} ${rel.name}</span>`
+              : '';
+          })
+          .join('');
+        const bossHtml = pub.campaign.bossName
+          ? `<span class="campaign-boss-pill" title="${pub.campaign.bossDesc || ''}">👑 Boss：${pub.campaign.bossName}</span>`
+          : '';
+        campBar.innerHTML = `<span>🏆 ${pub.campaign.stageTitle}</span>${bossHtml}${relicPills || '<span style="color:var(--text-muted);">幕僚：無（過關後招募）</span>'}`;
+      } else {
+        campBar.classList.add('hidden');
+        campBar.innerHTML = '';
+      }
     }
 
     const banner = document.getElementById('event-banner');
@@ -2512,6 +2901,13 @@
         ? `<div class="chess-bubble mood-${activeReact.mood}">${activeReact.text}</div>`
         : '';
 
+      const sizeBadge =
+        v.baseVotes >= 28
+          ? '<span class="bloc-size-tag major" title="本區核心大票倉">🔥大票倉</span>'
+          : v.baseVotes <= 11
+          ? '<span class="bloc-size-tag minor" title="本區少數族群">小眾</span>'
+          : '';
+
       pieceEl.innerHTML = `
         ${bubbleHtml}
         <div class="chess-figure-wrap">
@@ -2519,7 +2915,7 @@
         </div>
         <div class="chess-plate">
           <div class="chess-plate-top">
-            <span>${v.name}</span>
+            <span>${v.name}${sizeBadge}</span>
             <span class="chess-votes-mini">${voteInfo.effectiveVotes}/${v.baseVotes}</span>
           </div>
           <div class="chess-stance-mini">

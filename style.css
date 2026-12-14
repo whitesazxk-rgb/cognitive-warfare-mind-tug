@@ -2830,6 +2830,253 @@ body {
   box-shadow: 0 0 20px rgba(251, 146, 60, 0.55), 0 10px 22px rgba(0, 0, 0, 0.82);
 }
 
+/* 選戰之路 Roguelike、大票倉標章與競選總部整備室 */
+.option-btn.campaign-mode-btn {
+  border-color: rgba(244, 189, 60, 0.72);
+  background: linear-gradient(135deg, rgba(66, 44, 14, 0.42), rgba(20, 24, 22, 0.94));
+}
+
+.campaign-resume-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--amber-ink);
+  background: rgba(244, 189, 60, 0.12);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.campaign-hud-bar {
+  max-width: min(1320px, 94vw);
+  width: 100%;
+  margin: 4px auto;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(244, 189, 60, 0.55);
+  background: rgba(24, 20, 12, 0.9);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.campaign-relic-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(244, 189, 60, 0.18);
+  border: 1px solid rgba(244, 189, 60, 0.55);
+  color: #fef08a;
+  cursor: help;
+}
+
+.campaign-boss-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.25);
+  border: 1px solid #fb7185;
+  color: #ffe4e6;
+  cursor: help;
+}
+
+.bloc-size-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 3px;
+}
+
+.bloc-size-tag.major {
+  background: rgba(245, 158, 11, 0.85);
+  color: #1f1300;
+}
+
+.bloc-size-tag.minor {
+  background: rgba(71, 85, 105, 0.75);
+  color: #e2e8f0;
+}
+
+.campaign-hub-box {
+  max-width: 1040px;
+  width: 94vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.hub-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hub-funds-pill {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fef08a;
+  background: rgba(244, 189, 60, 0.18);
+  border: 2px solid var(--amber-ink);
+  padding: 8px 16px;
+  border-radius: 999px;
+}
+
+.hub-route-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.hub-route-step {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-ink);
+  background: #181c20;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.hub-route-step.done {
+  border-color: var(--def-ink);
+  color: #99f6e4;
+  background: rgba(40, 229, 180, 0.12);
+}
+
+.hub-route-step.current {
+  border-color: var(--amber-ink);
+  color: #fde68a;
+  background: rgba(244, 189, 60, 0.18);
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 12px;
+}
+
+.hub-card {
+  background: rgba(16, 20, 22, 0.9);
+  border: 1.5px solid var(--border-paper);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.hub-card h3 {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  color: var(--paper-cream);
+}
+
+.hub-reward-grid,
+.hub-relic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hub-choice-card {
+  background: #1e242a;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 8px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.hub-choice-card strong {
+  color: #fde68a;
+  font-size: 13.5px;
+}
+
+.hub-event-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hub-deck-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hub-deck-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hub-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hub-deck-item {
+  background: #171c21;
+  border: 1px solid var(--border-ink);
+  border-radius: 7px;
+  padding: 8px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hub-deck-item.upgraded {
+  border-color: var(--amber-ink);
+  background: rgba(66, 48, 16, 0.35);
+}
+
+.hub-deck-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.hub-mini-btn {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-ink);
+  background: #272f37;
+  color: var(--paper-cream);
+  cursor: pointer;
+}
+
+.hub-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 960px) {
+  .hub-grid,
+  .hub-reward-grid,
+  .hub-relic-grid,
+  .hub-route-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1220px) {
   .star-stage-body { grid-template-columns: 1fr; }
   .star-preset-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }

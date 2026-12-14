@@ -54,6 +54,31 @@
             <div class="opt-title">🌐 網路連線對戰（快速配對／房號）</div>
             <div class="opt-desc">公開隨機配對或開 6 碼房號與好友對戰，雙方還能看到彼此上傳的明星造型！</div>
           </button>
+          <button type="button" class="option-btn campaign-mode-btn" data-mode="campaign">
+            <div class="opt-title">🏆 選戰之路（Roguelike 4 關晉級）</div>
+            <div class="opt-desc">里長 ➔ 議員 ➔ 縣市長 ➔ 總統大選！10 張起家構築牌庫、招募幕僚遺物、抉擇政治事件。</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-section campaign-setup-section hidden" id="campaign-setup-section">
+        <span class="setup-label">2. 🏆 選擇「選戰之路」陣營與存檔</span>
+        <div class="mode-grid" id="campaign-side-options">
+          <button type="button" class="option-btn selected" data-cside="defender">
+            <div class="opt-title">☀️ 陽光政見候選人（清廉守衛流）</div>
+            <div class="opt-desc">靠查核拆彈、清白洗白與政見造勢從基層里長一路打進總統府。</div>
+          </button>
+          <button type="button" class="option-btn" data-cside="manipulator">
+            <div class="opt-title">🎭 抹黑選戰候選人（話題帶風向流）</div>
+            <div class="opt-desc">靠空頭支票、潑髒水與髒汙公審滾雪球奪下全國寶座。</div>
+          </button>
+        </div>
+        <div class="campaign-resume-box hidden" id="campaign-resume-box">
+          <span id="campaign-resume-info">偵測到進行中的選戰之路存檔</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="campaign-resume-btn">▶️ 繼續現有進度</button>
+            <button type="button" class="btn-secondary" id="campaign-reset-btn">🗑️ 清除重來</button>
+          </div>
         </div>
       </div>
 
@@ -310,6 +335,54 @@
     </div>
   </div>
 
+  <!-- 競選總部整備室（Roguelike 關卡間構築） -->
+  <div id="campaign-hub-modal" class="modal-overlay hidden">
+    <div class="modal-box campaign-hub-box">
+      <div class="hub-top-row">
+        <div>
+          <h2 id="campaign-hub-title">🏛️ 競選總部整備室</h2>
+          <p class="subtitle" id="campaign-hub-sub" style="margin-bottom:0;">強化牌庫、招募幕僚並處理選戰突發事件，準備迎戰下一關！</p>
+        </div>
+        <div class="hub-funds-pill" id="campaign-hub-funds">💰 政治獻金：80</div>
+      </div>
+
+      <div class="hub-route-bar" id="campaign-hub-route"></div>
+
+      <div class="hub-grid">
+        <div class="hub-card">
+          <h3>🎁 戰後戰利品（3 選 1 加牌）</h3>
+          <div class="hub-reward-grid" id="campaign-hub-reward"></div>
+          <div style="margin-top:8px; text-align:right;">
+            <button type="button" class="btn-secondary" id="hub-skip-reward-btn">放棄選牌（改領 +45 獻金）</button>
+          </div>
+        </div>
+
+        <div class="hub-card">
+          <h3>⚡ 突發選戰抉擇事件</h3>
+          <div id="campaign-hub-event"></div>
+        </div>
+      </div>
+
+      <div class="hub-card" style="margin-top:12px;">
+        <h3>🤝 競選幕僚招募（被動遺物）｜已招募：<span id="hub-owned-relics-txt">無</span></h3>
+        <div class="hub-relic-grid" id="campaign-hub-relics"></div>
+      </div>
+
+      <div class="hub-card" style="margin-top:12px;">
+        <div class="hub-deck-head">
+          <h3>🃏 目前構築牌庫（共 <span id="hub-deck-count">10</span> 張）</h3>
+          <span class="hub-deck-hint">升級費用 60 獻金（降費或強化威力）｜移除費用 50 獻金（最少保留 6 張）</span>
+        </div>
+        <div class="hub-deck-grid" id="campaign-hub-deck"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" id="campaign-hub-lobby-btn">暫時存檔返回大廳</button>
+        <button type="button" class="btn-primary" id="campaign-hub-next-btn">🚀 出征下一關</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全螢幕撕裂筆刷技能切入橫幅（《酒鬼女神的酒詭》風格大招演出） -->
   <div id="cutin-banner" class="cutin-banner hidden" aria-hidden="true">
     <div class="cutin-brush" id="cutin-brush">
@@ -375,6 +448,7 @@
     </header>
 
     <div class="institutions-bar" id="institutions-bar"></div>
+    <div class="campaign-hud-bar hidden" id="campaign-hud-bar"></div>
     <div id="event-banner" class="event-banner hidden"></div>
 
     <!-- 第一人稱對坐牌桌舞台 -->
@@ -552,6 +626,7 @@
   </div>
 
   <script src="data/cards.js" defer></script>
+  <script src="engine/campaignManager.js" defer></script>
   <script src="engine/gameEngine.js" defer></script>
   <script src="engine/ai.js" defer></script>
   <script src="audio/sfx.js" defer></script>
