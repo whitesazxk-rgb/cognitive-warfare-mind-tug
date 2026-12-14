@@ -1150,6 +1150,7 @@ button, input, select {
   font-weight: 800;
   padding: 1px 6px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .party-badge.blue { background: rgba(59, 130, 246, 0.25); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); }
@@ -1162,6 +1163,7 @@ button, input, select {
   border-radius: 999px;
   background: rgba(245, 158, 11, 0.2);
   color: #fde68a;
+  white-space: nowrap;
 }
 
 .dirt-mini-bar, .self-dirt-line {
@@ -1341,6 +1343,8 @@ button, input, select {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  max-height: 48px;
+  overflow-y: auto;
 }
 
 .track-post-pill {
@@ -1368,8 +1372,8 @@ button, input, select {
 /* 微縮城市 + 5 大選民卡片 */
 .city-voters-stage {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 175px;
+  flex: 1 1 135px;
+  min-height: 128px;
   border-radius: 13px;
   border: 1px solid rgba(56, 189, 248, 0.35);
   overflow: hidden;
@@ -1500,13 +1504,14 @@ button, input, select {
 /* 底部玩家操控區與橫向手牌 */
 .player-cockpit {
   flex: 0 0 auto;
+  min-width: 0;
   background: rgba(15, 23, 42, 0.96);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 7px 8px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .cockpit-top-row {
@@ -1624,17 +1629,79 @@ button, input, select {
   text-align: center;
 }
 
+.hand-slider-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.hand-count-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.hand-arrow-group {
+  display: flex;
+  gap: 5px;
+}
+
+.hand-arrow-btn {
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.95);
+  color: #e2e8f0;
+  border-radius: 7px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.hand-arrow-btn:active {
+  background: rgba(56, 189, 248, 0.28);
+}
+
 .hand-scroll-row {
   display: flex;
+  width: 100%;
+  min-width: 0;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 2px 6px;
+  overflow-y: hidden;
+  padding: 4px 4px 8px;
   scroll-snap-type: x proximity;
-  min-height: 128px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  cursor: grab;
+  min-height: 118px;
+}
+
+.hand-scroll-row.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.hand-scroll-row::-webkit-scrollbar {
+  height: 6px;
+}
+
+.hand-scroll-row::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.8);
+  border-radius: 999px;
+}
+
+.hand-scroll-row::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.55);
+  border-radius: 999px;
 }
 
 .hand-card-mobile {
   flex: 0 0 124px;
+  flex-shrink: 0;
+  touch-action: pan-x;
   scroll-snap-align: start;
   background: linear-gradient(160deg, #1e293b, #0f172a);
   border: 1.5px solid rgba(148, 163, 184, 0.35);

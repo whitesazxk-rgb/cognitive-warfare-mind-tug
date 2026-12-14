@@ -844,8 +844,14 @@
     }
 
     const handGrid = $('hand-grid');
+    const prevScrollLeft = handGrid.scrollLeft || 0;
     handGrid.innerHTML = '';
     const hand = (myPlayer && myPlayer.hand) || [];
+    const hintCountEl = $('hand-count-hint');
+    if (hintCountEl) {
+      hintCountEl.textContent =
+        hand.length > 3 ? `🃏 手牌 ${hand.length} 張（可左右滑動／拖曳檢視）` : `🃏 手牌 ${hand.length} 張`;
+    }
     hand.forEach((card, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -908,6 +914,7 @@
       });
       handGrid.appendChild(btn);
     });
+    handGrid.scrollLeft = prevScrollLeft;
 
     // 8. 抽屜內情報（機關、雙方詳細身世、電報）
     renderDrawerIntel(pub);
@@ -1871,6 +1878,8 @@
       }
     });
 
+    initHandHorizontalScroll();
+
     // 手牌放大檢視確認彈窗
     $('btn-inspect-close').addEventListener('click', closeCardInspectModal);
     $('card-inspect-modal').addEventListener('click', (e) => {
@@ -2098,6 +2107,85 @@
       $('campaign-hub-modal').classList.add('hidden');
       launchStoryStageMatch();
     });
+  }
+
+  function initHandHorizontalScroll() {
+    const handGrid = $('hand-grid');
+    if (!handGrid) return;
+
+    let isDown = false;
+    let startX = 0;
+    let startScroll = 0;
+    let dragged = false;
+    let suppressClick = false;
+
+    handGrid.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      isDown = true;
+      dragged = false;
+      startX = e.clientX;
+      startScroll = handGrid.scrollLeft;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDown) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 6) {
+        dragged = true;
+        handGrid.classList.add('is-dragging');
+      }
+      if (dragged) {
+        handGrid.scrollLeft = startScroll - dx;
+      }
+    });
+
+    const endDrag = () => {
+      if (!isDown) return;
+      isDown = false;
+      handGrid.classList.remove('is-dragging');
+      if (dragged) {
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 120);
+      }
+      dragged = false;
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    handGrid.addEventListener(
+      'click',
+      (e) => {
+        if (suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    handGrid.addEventListener(
+      'wheel',
+      (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && handGrid.scrollWidth > handGrid.clientWidth) {
+          e.preventDefault();
+          handGrid.scrollLeft += e.deltaY;
+        }
+      },
+      { passive: false }
+    );
+
+    const leftBtn = $('btn-hand-left');
+    const rightBtn = $('btn-hand-right');
+    if (leftBtn) {
+      leftBtn.addEventListener('click', () => {
+        handGrid.scrollBy({ left: -145, behavior: 'smooth' });
+      });
+    }
+    if (rightBtn) {
+      rightBtn.addEventListener('click', () => {
+        handGrid.scrollBy({ left: 145, behavior: 'smooth' });
+      });
+    }
   }
 
   function init() {
