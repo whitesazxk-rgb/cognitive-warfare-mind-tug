@@ -31,7 +31,7 @@
             <img id="home-smear-img" class="fighter-live-img" src="assets/live2d/smear/idle.png" alt="抹黑選戰候選人 蔣致遠" />
             <div class="fighter-plate smear">
               <span class="plate-tag">🎭 抹黑選戰</span>
-              <strong>蔣致遠</strong>
+              <strong id="home-smear-name">蔣致遠</strong>
               <small>空頭支票・認知霧氣・爆料公審</small>
             </div>
           </div>
@@ -46,7 +46,7 @@
             <img id="home-sunshine-img" class="fighter-live-img" src="assets/live2d/sunshine/idle.png" alt="陽光政見候選人 林明軒" />
             <div class="fighter-plate sunshine">
               <span class="plate-tag">☀️ 陽光政見</span>
-              <strong>林明軒</strong>
+              <strong id="home-sunshine-name">林明軒</strong>
               <small>SIFT 查核・預算公開・護盾反擊</small>
             </div>
           </div>
@@ -140,38 +140,45 @@
 
         <div class="menu-scroll-body">
           <div class="name-input-card">
-            <label class="field-box">
-              <span>✏️ 自訂候選人姓名（將顯示於對戰畫面與開票榜單）</span>
-              <input type="text" id="char-custom-name-input" maxlength="12" placeholder="輸入候選人姓名（例如：陳大文，留空用預設名）" />
-            </label>
+            <div style="font-size:13px;font-weight:800;color:#bae6fd;margin-bottom:6px;">✏️ 自訂雙方候選人名稱（顯示於對戰、電報與開票榜單）</div>
+            <div class="form-grid-2">
+              <label class="field-box">
+                <span>☀️ 陽光候選人（💚 綠黨）</span>
+                <input type="text" id="sunshine-name-input" maxlength="12" placeholder="預設：林明軒" />
+              </label>
+              <label class="field-box">
+                <span>🎭 抹黑候選人（💙 藍黨）</span>
+                <input type="text" id="smear-name-input" maxlength="12" placeholder="預設：蔣致遠" />
+              </label>
+            </div>
           </div>
           <p class="section-hint" id="char-select-sub">挑選雙 2D Live 主角，或上傳個人照片擔任參戰頭像！</p>
 
           <div class="char-pick-list">
             <button type="button" class="char-pick-card selected" data-char="sunshine" id="pick-char-sunshine">
               <div class="char-thumb-wrap sunshine">
-                <img src="assets/live2d/sunshine/idle.png" alt="林明軒" />
+                <img src="assets/live2d/sunshine/idle.png" alt="陽光候選人" />
               </div>
               <div class="char-pick-info">
                 <div class="char-badges">
                   <span class="tag-pill sunshine">☀️ 陽光政見陣營</span>
                   <span class="tag-pill neutral">清廉查核流</span>
                 </div>
-                <h3>林明軒（陽光候選人）</h3>
+                <h3 id="char-sunshine-title">林明軒（陽光候選人）</h3>
                 <p>專精 SIFT 來源查核、預算透明與反賄檢舉，擅長守住社會信任並累積乾淨反擊！</p>
               </div>
             </button>
 
             <button type="button" class="char-pick-card" data-char="smear" id="pick-char-smear">
               <div class="char-thumb-wrap smear">
-                <img src="assets/live2d/smear/idle.png" alt="蔣致遠" />
+                <img src="assets/live2d/smear/idle.png" alt="抹黑候選人" />
               </div>
               <div class="char-pick-info">
                 <div class="char-badges">
                   <span class="tag-pill smear">🎭 抹黑選戰陣營</span>
                   <span class="tag-pill neutral">話題催眠流</span>
                 </div>
-                <h3>蔣致遠（抹黑候選人）</h3>
+                <h3 id="char-smear-title">蔣致遠（抹黑候選人）</h3>
                 <p>擅長空頭支票兩萬、懷疑霧氣散播與輿論發酵引爆，能向對手牌庫塞入負面詛咒！</p>
               </div>
             </button>
@@ -316,12 +323,12 @@
         <div class="tut-stage">
           <div class="tut-debate-pair">
             <div class="tut-avatar-box left">
-              <img src="assets/live2d/sunshine/glasses.png" alt="林明軒" />
-              <span>林明軒</span>
+              <img src="assets/live2d/sunshine/glasses.png" alt="陽光候選人" />
+              <span id="tut-sunshine-label">林明軒</span>
             </div>
             <div class="tut-avatar-box right">
-              <img src="assets/live2d/smear/ok.png" alt="蔣致遠" />
-              <span>蔣致遠</span>
+              <img src="assets/live2d/smear/ok.png" alt="抹黑候選人" />
+              <span id="tut-smear-label">蔣致遠</span>
             </div>
           </div>
 

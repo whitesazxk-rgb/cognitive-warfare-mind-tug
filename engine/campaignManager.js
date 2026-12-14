@@ -330,20 +330,34 @@
     return next;
   }
 
-  function createRun(playerSide, charId, playerName) {
+  function createRun(playerSide, charId, playerNamesOrStr) {
     const side = playerSide === 'manipulator' ? 'manipulator' : 'defender';
     const pool = getCardPoolForSide(side);
     const rolled =
       typeof CardsData.rollMatchProfiles === 'function'
         ? CardsData.rollMatchProfiles()
         : { manipulator: {}, defender: {} };
-    const cleanName = String(playerName == null ? '' : playerName).replace(/[\r\n\t]/g, ' ').trim().slice(0, 12);
+    const cleanOne = (raw, fallback) => {
+      const s = String(raw == null ? '' : raw).replace(/[\r\n\t]/g, ' ').trim().slice(0, 12);
+      return s || fallback;
+    };
+    const rawNames =
+      playerNamesOrStr && typeof playerNamesOrStr === 'object'
+        ? playerNamesOrStr
+        : playerNamesOrStr
+        ? { [side]: String(playerNamesOrStr) }
+        : {};
+    const playerNames = {
+      defender: cleanOne(rawNames.defender, '林明軒'),
+      manipulator: cleanOne(rawNames.manipulator, '蔣致遠')
+    };
 
     const run = {
       id: `run-${Date.now()}`,
       playerSide: side,
       charId: charId || (side === 'defender' ? 'sunshine' : 'smear'),
-      playerName: cleanName || (side === 'defender' ? '林明軒' : '蔣致遠'),
+      playerName: playerNames[side],
+      playerNames,
       playerProfile: rolled[side],
       stageIndex: 0,
       status: 'playing', // 'playing' | 'hub' | 'won' | 'lost'
@@ -462,7 +476,7 @@
       aiProfileId: aiProfile ? aiProfile.id : 'collaborator',
       officeTier: stage.officeTier,
       profiles: stageProfiles,
-      playerNames: run.playerName ? { [run.playerSide]: run.playerName } : null,
+      playerNames: run.playerNames || (run.playerName ? { [run.playerSide]: run.playerName } : null),
       campaign: {
         stageIndex: stage.index,
         stageTitle: stage.title,
