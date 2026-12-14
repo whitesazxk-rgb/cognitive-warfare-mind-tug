@@ -1288,10 +1288,22 @@ button, input, select {
 .rail-header-mini {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   font-size: 11px;
   font-weight: 700;
   color: #cbd5e1;
   margin-bottom: 4px;
+}
+
+.rail-expand-btn {
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 .rail-stages-row {
@@ -1302,10 +1314,17 @@ button, input, select {
 
 .rail-col {
   background: #0b1120;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 8px;
   padding: 4px;
   min-height: 44px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rail-col:hover, .rail-col:active {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: #111c33;
 }
 
 .rail-col[data-stage="2"] { border-color: rgba(245, 158, 11, 0.35); }
@@ -1350,11 +1369,11 @@ button, input, select {
 .city-voters-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 155px;
+  min-height: 175px;
   border-radius: 13px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(13, 24, 46, 0.95), rgba(10, 17, 32, 0.98));
+  background: #0f1b33;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -1364,9 +1383,17 @@ button, input, select {
 .city-backdrop-diorama {
   position: absolute;
   inset: 0;
-  background: url('assets/city-board.jpg') center/cover no-repeat;
-  opacity: 0.25;
+  opacity: 1;
   pointer-events: none;
+}
+
+.city-backdrop-diorama::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('assets/city-board.jpg') center/cover no-repeat;
+  opacity: 0.78;
+  filter: brightness(1.22) saturate(1.18);
 }
 
 .city-npc-layer, .city-fx-layer, .city-plaza-stage {
@@ -1377,22 +1404,26 @@ button, input, select {
 
 .city-npc {
   position: absolute;
-  width: 20px;
-  height: 24px;
+  width: 28px;
+  height: 34px;
   transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85)) brightness(1.18);
+  z-index: 2;
 }
 
 .npc-bubble {
   position: absolute;
-  bottom: 24px;
+  bottom: 33px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.95);
-  color: #f8fafc;
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48);
   white-space: nowrap;
   z-index: 6;
 }
@@ -1406,8 +1437,9 @@ button, input, select {
 }
 
 .voter-card-mobile {
-  background: rgba(11, 17, 32, 0.9);
-  border: 1px solid var(--border);
+  background: rgba(11, 17, 32, 0.86);
+  backdrop-filter: blur(3px);
+  border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 10px;
   padding: 5px 4px;
   text-align: center;
@@ -2046,6 +2078,71 @@ button, input, select {
 .inspect-actions .btn-solid:disabled {
   opacity: 0.48;
   cursor: not-allowed;
+}
+
+/* 輿論發酵軸放大檢視彈窗 */
+.rail-filter-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 8px 12px 0;
+}
+
+.rail-detail-card {
+  background: #0b1120;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rail-detail-card.stage-2 { border-color: rgba(245, 158, 11, 0.55); }
+.rail-detail-card.stage-3 { border-color: rgba(244, 63, 94, 0.65); }
+
+.rail-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rail-stage-pill {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #bae6fd;
+}
+
+.rail-detail-card.stage-2 .rail-stage-pill { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+.rail-detail-card.stage-3 .rail-stage-pill { background: rgba(244, 63, 94, 0.22); color: #fecdd3; }
+
+.rail-detail-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.rail-detail-clue {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+.rail-empty-box {
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--text-dim);
+  font-size: 14px;
 }
 
 .mobile-toast {

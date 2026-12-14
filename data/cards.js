@@ -1140,10 +1140,9 @@
 
   function rollMatchProfiles(fixedProfiles) {
     const fixed = fixedProfiles || {};
-    const mParty = fixed.manipulator && fixed.manipulator.party
-      ? fixed.manipulator.party
-      : Math.random() < 0.5 ? 'blue' : 'green';
-    const dParty = mParty === 'blue' ? 'green' : 'blue';
+    // 政黨固定綁定：抹黑方＝藍黨、陽光方＝綠黨
+    const mParty = 'blue';
+    const dParty = 'green';
 
     const manip = Object.assign({
       party: mParty,

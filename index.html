@@ -442,8 +442,8 @@
         <!-- 1-2-3 輿論發酵軌 -->
         <div class="ferment-rail-compact" id="ferment-rail">
           <div class="rail-header-mini">
-            <span>📡 輿論發酵軸（推進至第 3 格即引爆）</span>
-            <span class="rail-count-tag" id="rail-total-count">0 則貼文</span>
+            <span>📡 輿論發酵軸（點格子放大看全部）</span>
+            <button type="button" class="rail-expand-btn" id="btn-rail-expand">🔍 <span id="rail-total-count">0 則貼文</span></button>
           </div>
           <div class="rail-stages-row">
             <div class="rail-col" data-stage="1">
@@ -655,6 +655,23 @@
             <button type="button" class="btn-solid primary full-width" id="btn-inspect-play">⚡ 確認打出此牌</button>
             <button type="button" class="btn-outline full-width" id="btn-inspect-close">返回手牌</button>
           </div>
+        </div>
+      </div>
+
+      <!-- 8E. 輿論發酵軸格子放大檢視彈窗 -->
+      <div class="modal-overlay hidden" id="rail-inspect-modal">
+        <div class="modal-sheet">
+          <div class="sheet-head">
+            <h2>📡 輿論發酵軸・詳細消息檢視</h2>
+            <button type="button" class="nav-back-btn" id="btn-rail-inspect-close">關閉 ✕</button>
+          </div>
+          <div class="rail-filter-tabs" id="rail-filter-tabs">
+            <button type="button" class="tool-tab active" data-rstage="all">全部 (<span id="rf-cnt-all">0</span>)</button>
+            <button type="button" class="tool-tab" data-rstage="1">第1格 (<span id="rf-cnt-1">0</span>)</button>
+            <button type="button" class="tool-tab" data-rstage="2">第2格 ⚠️ (<span id="rf-cnt-2">0</span>)</button>
+            <button type="button" class="tool-tab" data-rstage="3">第3格 💥 (<span id="rf-cnt-3">0</span>)</button>
+          </div>
+          <div class="hub-scroll-body" id="rail-inspect-list"></div>
         </div>
       </div>
 

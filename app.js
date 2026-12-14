@@ -23,8 +23,8 @@
       highlight: '💡 每一局勝利都能賺取「參選金」，用來抽隨機卡包擴充牌庫、購買幕僚與貼上卡片鍍層！'
     },
     {
-      title: '隨機政黨・家庭・學歷・人脈命盤',
-      body: '每場開戰前系統會隨機分派雙方屬於「💚 綠黨」或「💙 藍黨」，並抽出家庭（政治／富豪／角頭／普通人）、學歷與人脈網。普通人免疫特權抹黑且起手更清白！',
+      title: '政黨歸屬・家庭・學歷・人脈命盤',
+      body: '每場對戰固定由「💚 綠黨（林明軒）」對決「💙 藍黨（蔣致遠）」，並隨機抽出家庭（政治／富豪／角頭／普通人）、學歷與人脈網。普通人免疫特權抹黑且起手更清白！',
       highlight: '🃏 當你與對手恰好撞見對應或相同的背景時，將自動解鎖「互剋反制牌」與高爆發「同背景衝突牌」！'
     },
     {
@@ -94,6 +94,7 @@
     lobbyReady: false,
     unreadChat: 0,
     drawerTab: 'status',
+    railInspectFilter: 'all',
     hubTool: 'coat',
     hubCoatType: 'hot'
   };
@@ -598,7 +599,7 @@
       state.mode === 'online' ? `${state.onlineMeta.oppNickname || oppCharName}` : oppCharName;
 
     const oppProfile = pub.profiles && pub.profiles[oppSide];
-    const oppParty = (oppProfile && oppProfile.party) || 'blue';
+    const oppParty = (oppProfile && oppProfile.party) || (oppSide === 'manipulator' ? 'blue' : 'green');
     const oppPartyBadge = $('opp-party-badge');
     oppPartyBadge.className = `party-badge ${oppParty}`;
     oppPartyBadge.textContent = oppParty === 'green' ? '💚 綠黨' : '💙 藍黨';
@@ -665,7 +666,7 @@
       newsEl.classList.add('hidden');
     }
 
-    // 5. 1-2-3 輿論發酵軌
+    // 5. 1-2-3 輿論發酵軌（點擊任意格子或貼文可放大檢視完整訊息）
     $('rail-total-count').textContent = `${pub.track.length} 則貼文`;
     [1, 2, 3].forEach((stageNum) => {
       const colEl = $(`rail-stage-${stageNum}`);
@@ -678,17 +679,18 @@
         const canSee = t.revealed || mySide === 'manipulator';
         const label = canSee ? t.cardName || t.clueText || '可疑貼文' : t.clueText || '未檢驗輿論貼文';
         btn.textContent = label;
-        btn.title = `${label}（點擊查核/鎖定）`;
-        btn.addEventListener('click', () => {
-          if (state.pendingTargetType === 'track' && state.selectedHandIdx !== null) {
-            executePlayCard(state.selectedHandIdx, t.uid);
-          } else {
-            showToast(`📌 ${label}（位於第 ${t.stage} 格）`);
-          }
+        btn.title = `${label}（點擊放大查看詳細消息）`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRailInspectModal(String(stageNum));
         });
         colEl.appendChild(btn);
       });
     });
+
+    if (!$('rail-inspect-modal').classList.contains('hidden')) {
+      renderRailInspectList();
+    }
 
     // 6. 城市動態 & 5 大選民群體
     if (CitySim && typeof CitySim.updateWorldState === 'function') {
@@ -731,7 +733,7 @@
 
     // 7. 我方狀態、AP、手牌
     const selfProfile = pub.profiles && pub.profiles[mySide];
-    const selfParty = (selfProfile && selfProfile.party) || 'green';
+    const selfParty = (selfProfile && selfProfile.party) || (mySide === 'manipulator' ? 'blue' : 'green');
     const selfPartyBadge = $('self-party-badge');
     selfPartyBadge.className = `party-badge ${selfParty}`;
     selfPartyBadge.textContent = selfParty === 'green' ? '💚 綠黨' : '💙 藍黨';
@@ -869,6 +871,88 @@
     }
   }
 
+  function closeRailInspectModal() {
+    const modal = $('rail-inspect-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function openRailInspectModal(stageFilter) {
+    state.railInspectFilter = stageFilter || 'all';
+    renderRailInspectList();
+    $('rail-inspect-modal').classList.remove('hidden');
+  }
+
+  function renderRailInspectList() {
+    const pub = getActivePublicState();
+    const listEl = $('rail-inspect-list');
+    if (!pub || !listEl) return;
+
+    const mySide = state.playerSide;
+    const track = Array.isArray(pub.track) ? pub.track : [];
+    $('rf-cnt-all').textContent = String(track.length);
+    $('rf-cnt-1').textContent = String(track.filter((t) => t.stage === 1).length);
+    $('rf-cnt-2').textContent = String(track.filter((t) => t.stage === 2).length);
+    $('rf-cnt-3').textContent = String(track.filter((t) => t.stage === 3).length);
+
+    document.querySelectorAll('#rail-filter-tabs .tool-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.rstage === String(state.railInspectFilter));
+    });
+
+    const filtered =
+      state.railInspectFilter === 'all'
+        ? track.slice().sort((a, b) => b.stage - a.stage)
+        : track.filter((t) => String(t.stage) === String(state.railInspectFilter));
+
+    listEl.innerHTML = '';
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="rail-empty-box">目前此格子沒有滯留任何輿論貼文。</div>';
+      return;
+    }
+
+    const myPlayer = pub.players && pub.players[mySide];
+    const pendingCard =
+      state.pendingTargetType === 'track' && myPlayer && state.selectedHandIdx !== null
+        ? myPlayer.hand[state.selectedHandIdx]
+        : null;
+
+    filtered.forEach((t) => {
+      const canSee = t.revealed || mySide === 'manipulator';
+      const stageLabel =
+        t.stage === 1 ? '第 1 格・匿名發酵' : t.stage === 2 ? '第 2 格 ⚠️ 下回將引爆' : '第 3 格 💥 全面引爆';
+      const titleText = canSee ? t.cardName || '已查核貼文' : '未檢驗匿名輿論貼文';
+      const clueFull = t.clueText || '暫無更多線索描述。';
+      const statusBadge = canSee
+        ? t.isLure ? '🟢 正常市民投訴' : '🔴 已查核識別'
+        : '🕵️ 來源尚未核實';
+
+      const card = document.createElement('div');
+      card.className = `rail-detail-card stage-${t.stage}`;
+      card.innerHTML = `
+        <div class="rail-detail-top">
+          <span class="rail-stage-pill">${stageLabel}</span>
+          <span class="tag-pill neutral">${statusBadge}</span>
+        </div>
+        <h4 class="rail-detail-title">${titleText}</h4>
+        <div style="font-size:12px;color:#93c5fd;font-weight:700;">🎯 鎖定族群：${t.targetVoterName || '關鍵選民'}</div>
+        <p class="rail-detail-clue">${clueFull}</p>
+      `;
+
+      if (pendingCard) {
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'btn-solid primary small full-width';
+        pickBtn.textContent = `🎯 指定此貼文打出「${pendingCard.name}」`;
+        pickBtn.addEventListener('click', () => {
+          closeRailInspectModal();
+          executePlayCard(state.selectedHandIdx, t.uid);
+        });
+        card.appendChild(pickBtn);
+      }
+
+      listEl.appendChild(card);
+    });
+  }
+
   function closeCardInspectModal() {
     state.inspectingHandIdx = null;
     const modal = $('card-inspect-modal');
@@ -961,6 +1045,7 @@
 
   function executePlayCard(handIndex, targetId) {
     closeCardInspectModal();
+    closeRailInspectModal();
     state.selectedHandIdx = null;
     state.pendingTargetType = null;
 
@@ -992,6 +1077,7 @@
   function handleEndTurnClick() {
     unlockAudioOnce();
     closeCardInspectModal();
+    closeRailInspectModal();
     state.selectedHandIdx = null;
     state.pendingTargetType = null;
 
@@ -1642,9 +1728,26 @@
       if (e.target === $('card-inspect-modal')) closeCardInspectModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('card-inspect-modal').classList.contains('hidden')) {
-        closeCardInspectModal();
+      if (e.key === 'Escape') {
+        if (!$('card-inspect-modal').classList.contains('hidden')) closeCardInspectModal();
+        if (!$('rail-inspect-modal').classList.contains('hidden')) closeRailInspectModal();
       }
+    });
+
+    // 輿論發酵軸格子點擊放大檢視
+    $('btn-rail-expand').addEventListener('click', () => openRailInspectModal('all'));
+    document.querySelectorAll('#ferment-rail .rail-col').forEach((col) => {
+      col.addEventListener('click', () => openRailInspectModal(col.dataset.stage || 'all'));
+    });
+    $('btn-rail-inspect-close').addEventListener('click', closeRailInspectModal);
+    $('rail-inspect-modal').addEventListener('click', (e) => {
+      if (e.target === $('rail-inspect-modal')) closeRailInspectModal();
+    });
+    document.querySelectorAll('#rail-filter-tabs .tool-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.railInspectFilter = btn.dataset.rstage || 'all';
+        renderRailInspectList();
+      });
     });
     $('btn-inspect-play').addEventListener('click', () => {
       const idx = state.inspectingHandIdx;
