@@ -246,10 +246,14 @@
       });
     }
 
-    createRoom(nickname, hostSidePref, cityId, institutions, avatar) {
+    createRoom(nickname, hostSidePref, cityId, institutions, avatar, opts) {
       if (nickname !== undefined) this.nickname = nickname;
+      const o = opts || {};
       return this.send('create_room', {
         nickname: this.nickname,
+        roomName: o.roomName || '',
+        useLobby: !!o.useLobby,
+        charChoice: o.charChoice || 'random',
         hostSidePref: hostSidePref || 'random',
         cityId: cityId || 'random',
         institutions: institutions || 'random',
@@ -257,24 +261,40 @@
       });
     }
 
-    joinRoom(code, nickname, avatar) {
+    joinRoom(codeOrName, nickname, avatar, opts) {
       if (nickname !== undefined) this.nickname = nickname;
+      const o = opts || {};
+      const cleaned = String(codeOrName || '').trim();
       return this.send('join_room', {
-        code: String(code || '').trim().toUpperCase(),
+        code: cleaned.toUpperCase(),
+        roomName: o.roomName != null ? String(o.roomName).trim() : cleaned,
+        charChoice: o.charChoice || 'random',
         nickname: this.nickname,
         avatar: avatar || null
       });
     }
 
-    quickMatch(nickname, sidePref, cityId, institutions, avatar) {
+    quickMatch(nickname, sidePref, cityId, institutions, avatar, opts) {
       if (nickname !== undefined) this.nickname = nickname;
+      const o = opts || {};
       return this.send('quick_match', {
         nickname: this.nickname,
         sidePref: sidePref || 'random',
         cityId: cityId || 'random',
         institutions: institutions || 'random',
+        useLobby: !!o.useLobby,
+        charChoice: o.charChoice || 'random',
         avatar: avatar || null
       });
+    }
+
+    selectChar(charChoice, ready, avatar) {
+      const payload = {
+        charChoice: charChoice || 'random',
+        ready: !!ready
+      };
+      if (avatar !== undefined) payload.avatar = avatar;
+      return this.send('select_char', payload);
     }
 
     cancelQueue() {

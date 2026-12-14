@@ -7,53 +7,61 @@
       : root.MindTug.CardsData;
 
   const STORAGE_KEY = 'mind_tug_roguelike_campaign_v1';
+  const MAX_RELICS = 4;
+  const PACK_COST = 65;
+  const COAT_COST = 75;
 
   const CAMPAIGN_STAGES = [
     {
       index: 0,
       id: 'village',
+      officeTier: 'village',
       title: '第 1 關｜里長選舉（基層暖身戰）',
       officeLabel: '里長',
       maxTurns: 6,
       institutionsMode: 'none',
       aiDifficulty: 'standard',
-      rewardFunds: 100,
+      rewardFunds: 110,
       cityPool: ['taipei', 'taichung', 'tainan', 'miaoli', 'yilan', 'pingtung'],
-      desc: '巷弄耳語交鋒！無憲政機關干擾，熟悉核心牌組並賺取第一筆競選經費。'
+      desc: '巷弄耳語交鋒！無中央機關干擾，熟悉 10 張起手牌庫並賺取第一筆參選金。'
     },
     {
       index: 1,
       id: 'council',
+      officeTier: 'council',
       title: '第 2 關｜縣市議員選舉（選區混戰）',
+      officeTierLabel: '議員',
       officeLabel: '議員',
       maxTurns: 7,
-      institutionsMode: 'half',
+      institutionsMode: 'local_only',
       aiDifficulty: 'tactical',
-      rewardFunds: 130,
+      rewardFunds: 140,
       cityPool: ['new_taipei', 'taoyuan', 'hsinchu_city', 'changhua', 'yunlin', 'hualien'],
-      desc: '選情升溫！啟用半數憲政機關，對手開始積極使用潑髒水與洗白反擊套路。'
+      desc: '開放【地方政府】機關！對手開始運用議員建議款與潑髒水／洗白反擊套路。'
     },
     {
       index: 2,
-      id: 'mayor',
-      title: '第 3 關｜縣市長大選（全面對決）',
-      officeLabel: '縣市長',
+      id: 'legislator',
+      officeTier: 'legislator',
+      title: '第 3 關｜立法委員選舉（國會攻防）',
+      officeLabel: '立委',
       maxTurns: 8,
-      institutionsMode: 'random',
+      institutionsMode: 'leg_exe',
       aiDifficulty: 'tactical',
-      rewardFunds: 160,
+      rewardFunds: 170,
       cityPool: ['taipei', 'kaohsiung', 'taichung', 'tainan', 'hsinchu_county', 'chiayi_county'],
-      desc: '四大憲政機關全數上線！完整 8 回合大選，靠構築好的連鎖流派與幕僚搶下執政權。'
+      desc: '開放【立法院＋行政院】雙機關！國會霸台與部會稽查全面引爆。'
     },
     {
       index: 3,
-      id: 'president',
-      title: '第 4 關｜總統大選決戰（最終 Boss）',
-      officeLabel: '總統',
+      id: 'mayor',
+      officeTier: 'mayor',
+      title: '第 4 關｜直轄市長大選（最終決戰）',
+      officeLabel: '市長',
       maxTurns: 8,
       institutionsMode: 'boss',
       aiDifficulty: 'tactical',
-      rewardFunds: 220,
+      rewardFunds: 240,
       cityPool: ['taipei', 'new_taipei', 'taichung', 'kaohsiung'],
       bossMods: [
         {
@@ -64,10 +72,10 @@
         {
           id: 'boss_special_prosecutor',
           name: '司法檢調特偵組',
-          desc: '【最終 Boss 被動】第 2、4、6 回合開始時，若我方髒汙 >= 35 則下回合 -1 AP 且信託/信任 -5！'
+          desc: '【最終 Boss 被動】第 2、4、6 回合開始時，若我方髒汙 >= 35 則下回合 -1 AP 且信任 -5！'
         }
       ],
-      desc: '終極總統府決戰！對手開局掌控 3 個憲政機關並啟動強大 Boss 體制被動技能！'
+      desc: '總統府＋四大機關全開！迎戰掌控 3 個機關與強大 Boss 被動技能的現任強敵！'
     }
   ];
 
@@ -291,12 +299,16 @@
   };
 
   function getCardPoolForSide(side) {
-    return side === 'manipulator' ? CardsData.MANIPULATOR_CARDS : CardsData.DEFENDER_CARDS;
+    const base = side === 'manipulator' ? CardsData.MANIPULATOR_CARDS : CardsData.DEFENDER_CARDS;
+    const powers = (CardsData.POWER_CARDS || [])
+      .filter((p) => p.side === side || p.side === 'both')
+      .map((p) => Object.assign({}, p, { side }));
+    return base.concat(powers);
   }
 
   function makeDeckInstance(tpl, run) {
     const uid = `cmp-${run.nextCardSeq++}`;
-    return Object.assign({}, tpl, { uid, upgraded: false, upgradedBonus: false });
+    return Object.assign({}, tpl, { uid, upgraded: false, upgradedBonus: false, coating: tpl.coating || null });
   }
 
   function upgradeCard(card) {
@@ -318,15 +330,22 @@
     return next;
   }
 
-  function createRun(playerSide) {
+  function createRun(playerSide, charId) {
     const side = playerSide === 'manipulator' ? 'manipulator' : 'defender';
     const pool = getCardPoolForSide(side);
+    const rolled =
+      typeof CardsData.rollMatchProfiles === 'function'
+        ? CardsData.rollMatchProfiles()
+        : { manipulator: {}, defender: {} };
+
     const run = {
       id: `run-${Date.now()}`,
       playerSide: side,
+      charId: charId || (side === 'defender' ? 'sunshine' : 'smear'),
+      playerProfile: rolled[side],
       stageIndex: 0,
       status: 'playing', // 'playing' | 'hub' | 'won' | 'lost'
-      funds: 80,
+      funds: 90,
       nextCardSeq: 1,
       deck: [],
       relicIds: [],
@@ -339,7 +358,10 @@
       stageCities: [],
       pendingHub: null,
       upgradeCost: 60,
-      removeCost: 50
+      removeCost: 50,
+      packCost: PACK_COST,
+      coatCost: COAT_COST,
+      maxRelics: MAX_RELICS
     };
 
     const ids = STARTER_IDS[side];
@@ -370,7 +392,13 @@
       presidential: 'neutral'
     };
 
-    if (stage.institutionsMode === 'half') {
+    if (stage.institutionsMode === 'local_only') {
+      inst.local = Math.random() < 0.5 ? pSide : oSide;
+    } else if (stage.institutionsMode === 'leg_exe') {
+      const flip = Math.random() < 0.5;
+      inst.legislative = flip ? pSide : oSide;
+      inst.executive = flip ? oSide : pSide;
+    } else if (stage.institutionsMode === 'half') {
       const copy = ids.slice().sort(() => Math.random() - 0.5);
       inst[copy[0]] = pSide;
       inst[copy[1]] = oSide;
@@ -389,11 +417,17 @@
     }
 
     // 幕僚「黨團總召人脈」或大佬事件額外搶奪對手機關
-    let steals =
+    const steals =
       (stage.institutionsMode !== 'none' && run.relicIds.includes('caucus_whip') ? 1 : 0) +
       (run.bonusInstitutionSteal || 0);
     if (steals > 0) {
-      const targetIds = ids.filter((id) => inst[id] === oSide).concat(ids.filter((id) => inst[id] === 'neutral'));
+      const scope =
+        stage.institutionsMode === 'local_only'
+          ? ['local']
+          : stage.institutionsMode === 'leg_exe'
+          ? ['legislative', 'executive']
+          : ids;
+      const targetIds = scope.filter((id) => inst[id] === oSide).concat(scope.filter((id) => inst[id] === 'neutral'));
       for (let i = 0; i < Math.min(steals, targetIds.length); i++) {
         inst[targetIds[i]] = pSide;
       }
@@ -412,6 +446,11 @@
 
     const aiProfiles = CardsData.AI_PROFILES || [];
     const aiProfile = aiProfiles[run.stageIndex % Math.max(1, aiProfiles.length)];
+    const oppSide = run.playerSide === 'defender' ? 'manipulator' : 'defender';
+    const stageProfiles =
+      typeof CardsData.rollMatchProfiles === 'function'
+        ? CardsData.rollMatchProfiles({ [run.playerSide]: run.playerProfile })
+        : null;
 
     return {
       cityId,
@@ -419,16 +458,20 @@
       maxTurns: stage.maxTurns,
       aiDifficulty: stage.aiDifficulty,
       aiProfileId: aiProfile ? aiProfile.id : 'collaborator',
+      officeTier: stage.officeTier,
+      profiles: stageProfiles,
       campaign: {
         stageIndex: stage.index,
         stageTitle: stage.title,
         officeLabel: stage.officeLabel,
+        officeTier: stage.officeTier,
         playerSide: run.playerSide,
+        charId: run.charId,
         customDeck: run.deck.map((c) => Object.assign({}, c)),
         relicIds: run.relicIds.slice(),
         startDirt: {
           [run.playerSide]: run.carryOverDirt || 0,
-          [run.playerSide === 'defender' ? 'manipulator' : 'defender']: run.nextOppStartDirt || 0
+          [oppSide]: run.nextOppStartDirt || 0
         },
         startTrust: 55 + (run.nextStartTrustBonus || 0),
         startBonusAp: run.nextStartBonusAp || 0,
@@ -437,12 +480,12 @@
     };
   }
 
-  function completeStageVictory(run, votes, finalDirt) {
+  function completeStageVictory(run, votes, finalDirt, goldBonusFunds) {
     const stage = CAMPAIGN_STAGES[run.stageIndex] || CAMPAIGN_STAGES[0];
     const myVotes = run.playerSide === 'defender' ? votes.defVotes : votes.atkVotes;
     const oppVotes = run.playerSide === 'defender' ? votes.atkVotes : votes.defVotes;
     const margin = Math.max(0, myVotes - oppVotes);
-    const earnedFunds = stage.rewardFunds + margin;
+    const earnedFunds = stage.rewardFunds + margin + (goldBonusFunds || 0);
 
     run.funds += earnedFunds;
     run.carryOverDirt = Math.min(40, Math.round(((finalDirt && finalDirt[run.playerSide]) || 0) * 0.35));
@@ -473,6 +516,7 @@
       earnedFunds,
       rewardChoices,
       rewardPicked: false,
+      packChoices: null,
       shopRelics,
       eventId: chosenEvent ? chosenEvent.id : null,
       eventResolved: false,
@@ -501,8 +545,52 @@
     return true;
   }
 
+  function buyRandomCardPack(run) {
+    if (!run || !run.pendingHub) return { ok: false, message: '目前不在整備商店' };
+    const cost = run.packCost || PACK_COST;
+    if (run.funds < cost) return { ok: false, message: `需要 ${cost} 參選金` };
+    if (run.pendingHub.packChoices && run.pendingHub.packChoices.length > 0) {
+      return { ok: false, message: '請先從目前打開的卡包挑選 1 張！' };
+    }
+    run.funds -= cost;
+    const pool = getCardPoolForSide(run.playerSide).slice().sort(() => Math.random() - 0.5);
+    run.pendingHub.packChoices = pool.slice(0, 3).map((tpl) => Object.assign({}, tpl));
+    saveRun(run);
+    return { ok: true, choices: run.pendingHub.packChoices };
+  }
+
+  function pickPackCard(run, idx) {
+    if (!run || !run.pendingHub || !Array.isArray(run.pendingHub.packChoices)) return null;
+    const tpl = run.pendingHub.packChoices[idx];
+    if (!tpl) return null;
+    const inst = makeDeckInstance(tpl, run);
+    run.deck.push(inst);
+    run.pendingHub.packChoices = null;
+    saveRun(run);
+    return inst;
+  }
+
+  function coatDeckCard(run, uid, coatingId) {
+    if (!run) return { ok: false, message: '無進行中的戰役' };
+    const coat = (CardsData.CARD_COATINGS || {})[coatingId];
+    if (!coat) return { ok: false, message: '無效的鍍層種類' };
+    const cost = run.coatCost || COAT_COST;
+    if (run.funds < cost) return { ok: false, message: `需要 ${cost} 參選金` };
+    const idx = run.deck.findIndex((c) => c.uid === uid);
+    if (idx === -1) return { ok: false, message: '找不到此卡牌' };
+    run.funds -= cost;
+    const updated = Object.assign({}, run.deck[idx], { coating: coatingId });
+    if (coatingId === 'glass') updated.exhaust = true;
+    run.deck[idx] = updated;
+    saveRun(run);
+    return { ok: true, card: updated, coating: coat };
+  }
+
   function buyRelic(run, relicId) {
     if (!run || run.relicIds.includes(relicId)) return { ok: false, message: '已招募此幕僚' };
+    if (run.relicIds.length >= (run.maxRelics || MAX_RELICS)) {
+      return { ok: false, message: `幕僚小丑槽已滿（上限 ${run.maxRelics || MAX_RELICS} 位）！` };
+    }
     const relic = CAMPAIGN_RELICS.find((r) => r.id === relicId);
     if (!relic) return { ok: false, message: '找不到幕僚資料' };
     if (run.funds < relic.cost) return { ok: false, message: '政治獻金不足' };
@@ -595,6 +683,9 @@
   }
 
   const exported = {
+    MAX_RELICS,
+    PACK_COST,
+    COAT_COST,
     CAMPAIGN_STAGES,
     CAMPAIGN_RELICS,
     CAMPAIGN_EVENTS,
@@ -605,6 +696,9 @@
     completeStageVictory,
     pickRewardCard,
     skipRewardForFunds,
+    buyRandomCardPack,
+    pickPackCard,
+    coatDeckCard,
     buyRelic,
     upgradeDeckCard,
     removeDeckCard,

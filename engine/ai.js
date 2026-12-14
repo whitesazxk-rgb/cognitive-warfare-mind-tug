@@ -18,6 +18,50 @@
     return Math.abs(next - voter.stance);
   }
 
+  function scoreSpecialCard(engine, side, card, targetId) {
+    if (!card) return null;
+    if (card.isCurse) {
+      // 詛咒卡若留手會扣信任並加髒汙，AI 高優先度花 1 AP 消耗移除
+      return 20;
+    }
+    if (card.isPower) {
+      if (engine.hasPower && engine.hasPower(side, card.id)) return -35;
+      return engine.turn <= 4 ? 28 : 17;
+    }
+    const id = card.id || '';
+    const isBgOrInc =
+      id.startsWith('BG_') ||
+      id.startsWith('CNT_') ||
+      id.startsWith('ATK_') ||
+      id.startsWith('CLASH_') ||
+      id.startsWith('INC_');
+    if (!isBgOrInc) return null;
+
+    let base = 18;
+    if (id.startsWith('CLASH_')) base = 26;
+    else if (id.startsWith('CNT_')) base = 21;
+    else if (id.startsWith('INC_')) base = 22;
+    else if (id.startsWith('ATK_')) base = 20;
+
+    if (card.targetType === 'voter' && targetId) {
+      const voter = engine.getVoter(targetId);
+      if (!voter) return -100;
+      const w = voterWeight(voter);
+      const dir = side === 'manipulator' ? -1 : 1;
+      const swing = effectiveStanceShift(voter, dir) * w;
+      return base + swing * 4.5 + (!voter.shield ? 3 : 0);
+    }
+    return base + (engine.polarization >= 50 ? 3 : 0);
+  }
+
+  function adjustCoatingScore(engine, card, score) {
+    if (!card || !card.coating) return score;
+    if (card.coating === 'hot') return score + 8;
+    if (card.coating === 'glass') return score + (engine.turn >= engine.maxTurns - 2 ? 12 : 4);
+    if (card.coating === 'gold') return score - 12;
+    return score;
+  }
+
   function scoreManipulatorAction(engine, card, targetId, profile, difficulty) {
     const turn = engine.turn;
     const isLastTurn = turn >= engine.maxTurns;
@@ -25,6 +69,13 @@
     const tags = engine.turnState ? engine.turnState.playedTags : [];
     const comboLv = engine.turnState ? engine.turnState.comboCount : 0;
     let score = 0;
+
+    const specialScore = scoreSpecialCard(engine, 'manipulator', card, targetId);
+    if (specialScore !== null) {
+      const adjusted = adjustCoatingScore(engine, card, specialScore);
+      const eff = adjusted / Math.max(0.65, Math.max(0.5, card.cost) * 0.72);
+      return difficulty === 'standard' ? eff + (Math.random() * 8 - 4) : eff;
+    }
 
     if (card.id === 'M12') {
       let expectedVoteSwing = 0;
@@ -239,6 +290,8 @@
       score += 4;
     }
 
+    score = adjustCoatingScore(engine, card, score);
+
     const apEfficiency = score / Math.max(1, card.cost * 0.72);
     if (difficulty === 'standard') {
       return apEfficiency + (Math.random() * 10 - 5);
@@ -271,6 +324,13 @@
     const comboLv = engine.turnState ? engine.turnState.comboCount : 0;
     const effectiveCost = engine.getEffectiveCardCost('defender', card);
     let score = 0;
+
+    const specialScore = scoreSpecialCard(engine, 'defender', card, targetId);
+    if (specialScore !== null) {
+      const adjusted = adjustCoatingScore(engine, card, specialScore);
+      const eff = adjusted / Math.max(0.65, effectiveCost * 0.72);
+      return difficulty === 'standard' ? eff + (Math.random() * 8 - 4) : eff;
+    }
 
     if (card.id === 'D04') {
       const disinfo = engine.track.filter((t) => t.card.isDisinfo && !t.card.isLure);
@@ -525,6 +585,8 @@
       score += 5;
     }
 
+    score = adjustCoatingScore(engine, card, score);
+
     const apEfficiency = score / Math.max(0.65, effectiveCost * 0.72);
     if (difficulty === 'standard') {
       return apEfficiency + (Math.random() * 10 - 5);
@@ -532,19 +594,21 @@
     return apEfficiency;
   }
 
-  function pickBestAction(engine, side, profileId, difficulty) {
+  function pickCandidateMove(engine, side, profileId, difficulty, ignoreTurnLock) {
     const player = engine.players[side];
-    if (!player || engine.gameOver || engine.activeSide !== side) return null;
+    if (!player || engine.gameOver) return null;
+    if (!ignoreTurnLock && engine.activeSide !== side) return null;
 
     const diff = difficulty || 'tactical';
     const profile =
       CardsData.AI_PROFILES.find((p) => p.id === profileId) || CardsData.AI_PROFILES[0];
+    const availableAp = ignoreTurnLock ? Math.max(player.ap, player.maxAp || 4) : player.ap;
 
     let best = null;
 
     player.hand.forEach((card, handIndex) => {
       const effectiveCost = engine.getEffectiveCardCost(side, card);
-      if (player.ap < effectiveCost) return;
+      if (availableAp < effectiveCost) return;
 
       let targets = [null];
       if (card.targetType === 'voter') {
@@ -554,8 +618,10 @@
       }
 
       targets.forEach((targetId) => {
-        const check = engine.canPlayCard(side, handIndex, targetId);
-        if (!check.ok) return;
+        if (!ignoreTurnLock) {
+          const check = engine.canPlayCard(side, handIndex, targetId);
+          if (!check.ok) return;
+        }
 
         const score =
           side === 'manipulator'
@@ -569,6 +635,116 @@
     });
 
     return best;
+  }
+
+  function pickBestAction(engine, side, profileId, difficulty) {
+    return pickCandidateMove(engine, side, profileId, difficulty, false);
+  }
+
+  function previewIntent(engine, side, profileId, difficulty) {
+    if (!engine || engine.gameOver) {
+      return { icon: '🏁', label: '對局已結算', detail: '大局底定' };
+    }
+    const player = engine.players[side];
+    if (!player) return { icon: '🤔', label: '盤算戰略中', detail: '觀察選民風向' };
+
+    const willActThisRound = player.hand.length > 0 && player.ap > 0;
+    const move = willActThisRound
+      ? pickCandidateMove(engine, side, profileId, difficulty || 'tactical', true)
+      : null;
+
+    if (move && move.card) {
+      const card = move.card;
+      const targetVoter = move.targetId && card.targetType === 'voter' ? engine.getVoter(move.targetId) : null;
+      const targetLabel = targetVoter ? targetVoter.name : '關鍵選區';
+      const tags = card.tags || [];
+      const id = card.id || '';
+
+      if (card.isCurse) {
+        return {
+          icon: '🩹',
+          label: '將排毒清理負面底牌',
+          detail: '對手手持負面牌，下動預計先花 1 AP 拆彈止損'
+        };
+      }
+      if (card.isPower) {
+        return {
+          icon: '⚡',
+          label: '預備啟動永久戰情機制',
+          detail: '將佈署長期運作的選舉機器，每回合持續發酵'
+        };
+      }
+      if (id.startsWith('CLASH_') || id.startsWith('CNT_') || id.startsWith('ATK_')) {
+        return {
+          icon: '🎯',
+          label: '鎖定身世／人脈精準打擊',
+          detail: `準備針對我方身份或${targetLabel}打出高額輿論反制`
+        };
+      }
+      if (card.goesToTrack || tags.includes('fog') || tags.includes('hypnosis')) {
+        return {
+          icon: '🌫️',
+          label: '預備散播霧氣與貼文引流',
+          detail: `預計鎖定「${targetLabel}」製造疑慮並滲透發酵軸`
+        };
+      }
+      if (tags.includes('factcheck') || card.targetType === 'track') {
+        return {
+          icon: '🛡️',
+          label: '準備事實查核與清軸拆彈',
+          detail: `預計對發酵軸或「${targetLabel}」進行澄清與護盾防護`
+        };
+      }
+      if (tags.includes('smear') || (card.dirtGain && card.dirtGain >= 10)) {
+        return {
+          icon: '🔥',
+          label: '蓄勢發動抹黑／髒汙強攻',
+          detail: `準備拉高社會對立與髒汙值，逼迫「${targetLabel}」鬆動`
+        };
+      }
+      if (tags.includes('shield') || tags.includes('repair') || tags.includes('policy')) {
+        return {
+          icon: '📣',
+          label: '預備政見加固與鞏固選盤',
+          detail: `預計加強「${targetLabel}」防護並提升整體信任度`
+        };
+      }
+      return {
+        icon: '⚔️',
+        label: '準備發動下一波選戰攻勢',
+        detail: `預計針對「${targetLabel}」進行票倉爭奪`
+      };
+    }
+
+    // 對手本回合已出完牌，改推估下回合威脅方向
+    if (side === 'manipulator') {
+      const hasStage2 = engine.track && engine.track.some((t) => t.stage >= 2);
+      if (hasStage2) {
+        return {
+          icon: '💣',
+          label: '下回預警：醞釀輿論引爆',
+          detail: '發酵軸已有高階假訊息，下回合將抽牌伺機全面引爆'
+        };
+      }
+      return {
+        icon: '🌀',
+        label: '下回預警：重整認知攻勢',
+        detail: '對手已結束本回操作，下回合將補滿手牌展開新攻勢'
+      };
+    }
+    const threatCount = engine.track ? engine.track.filter((t) => t.card.isDisinfo).length : 0;
+    if (threatCount >= 2) {
+      return {
+        icon: '🔍',
+        label: '下回預警：準備強力查核掃雷',
+        detail: '場上異常貼文增多，對手下回合極可能全力清軸反擊'
+      };
+    }
+    return {
+      icon: '🏛️',
+      label: '下回預警：準備政策與政見反攻',
+      detail: '對手正在蓄積行動點，下回合將補滿 5 張手牌強襲選民'
+    };
   }
 
   function playFullAiTurn(engine, side, profileId, difficulty) {
@@ -587,7 +763,8 @@
 
   const exported = {
     pickBestAction,
-    playFullAiTurn
+    playFullAiTurn,
+    previewIntent
   };
 
   if (typeof module !== 'undefined' && module.exports) {

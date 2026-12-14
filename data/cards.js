@@ -1107,6 +1107,541 @@
     }
   };
 
+  const PARTIES = {
+    green: { id: 'green', name: '綠黨', icon: '💚', tag: '綠營戰線' },
+    blue: { id: 'blue', name: '藍黨', icon: '💙', tag: '藍營戰線' }
+  };
+
+  const FAMILY_BACKGROUNDS = {
+    political: { id: 'political', name: '政治世家', icon: '🏛️', desc: '父執輩政壇深耕，自帶派系動員與組織固票特權卡，但也易遭對手起底世襲。' },
+    wealthy: { id: 'wealthy', name: '富豪世家', icon: '💰', desc: '雄厚家族財力，解鎖看板撒幣與私募綁樁卡，但易被查核逃漏稅與金流。' },
+    gang: { id: 'gang', name: '在地角頭', icon: '🕶️', desc: '地方勢力雄厚，解鎖黑衣盯哨與圍場威嚇卡，但易被對手掃黑曝光錄影。' },
+    ordinary: { id: 'ordinary', name: '普通素人', icon: '🌱', desc: '清白素人體質：免疫權貴／黑金針對攻擊，開局信任 +8，附帶庶民清流反擊牌！' }
+  };
+
+  const EDUCATION_BACKGROUNDS = {
+    phd: { id: 'phd', name: '頂大博士', icon: '🎓', desc: '學術光環亮眼，若對手也有高學歷則易引爆論文交叉公審。' },
+    overseas: { id: 'overseas', name: '海外名校', icon: '✈️', desc: '留洋履歷加持，可能遭對手質疑學歷真實性並塞入「論文疑雲」。' },
+    emba: { id: 'emba', name: '在職專班', icon: '📚', desc: '政商進修履歷，最常成為學倫會檢舉與論文比對的攻擊目標。' },
+    practical: { id: 'practical', name: '基層實務', icon: '🔧', desc: '實作起家無花俏學位，對方無法針對洗學歷發動攻擊！' }
+  };
+
+  const NETWORK_BACKGROUNDS = {
+    tycoon: { id: 'tycoon', name: '財團商界密友', icon: '🏢', desc: '商界金脈深厚，易遭偷拍密會建商並被塞入「金流黑箱」詛咒。' },
+    media: { id: 'media', name: '媒體名嘴圈', icon: '📺', desc: '政論話題人脈多，但對手可揭密名嘴金流讓你失言翻車。' },
+    temple: { id: 'temple', name: '地方宮廟社團', icon: '🏮', desc: '廟口基層人脈綿密，易遭對手舉報派系不法動員。' },
+    solo: { id: 'solo', name: '清廉獨行', icon: '🧭', desc: '沒有複雜政商或派系掛勾，免疫人脈針對攻擊！' }
+  };
+
+  function pickRandomKey(obj) {
+    const keys = Object.keys(obj);
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
+
+  function rollMatchProfiles(fixedProfiles) {
+    const fixed = fixedProfiles || {};
+    const mParty = fixed.manipulator && fixed.manipulator.party
+      ? fixed.manipulator.party
+      : Math.random() < 0.5 ? 'blue' : 'green';
+    const dParty = mParty === 'blue' ? 'green' : 'blue';
+
+    const manip = Object.assign({
+      party: mParty,
+      family: pickRandomKey(FAMILY_BACKGROUNDS),
+      education: pickRandomKey(EDUCATION_BACKGROUNDS),
+      network: pickRandomKey(NETWORK_BACKGROUNDS)
+    }, fixed.manipulator || {});
+    manip.party = mParty;
+
+    const def = Object.assign({
+      party: dParty,
+      family: pickRandomKey(FAMILY_BACKGROUNDS),
+      education: pickRandomKey(EDUCATION_BACKGROUNDS),
+      network: pickRandomKey(NETWORK_BACKGROUNDS)
+    }, fixed.defender || {});
+    def.party = dParty;
+
+    return { manipulator: manip, defender: def };
+  }
+
+  const CARD_COATINGS = {
+    hot: { id: 'hot', icon: '🔥', name: '熱搜鍍層', desc: '打出時本回合聲量倍率額外 +0.5！' },
+    gold: { id: 'gold', icon: '💎', name: '黃金看板', desc: '回合結束若留在手牌中，立刻賺取 +15 參選金！' },
+    glass: { id: 'glass', icon: '⚡', name: '玻璃大砲', desc: '打出後目標立場影響額外 ±1，但該卡本場消耗（Exhaust）。' }
+  };
+
+  const CURSE_CARDS = {
+    CURSE_THESIS: {
+      id: 'CURSE_THESIS',
+      code: '詛咒-學倫',
+      isCurse: true,
+      exhaust: true,
+      name: '論文疑雲風波',
+      cost: 1,
+      targetType: 'none',
+      tags: ['curse'],
+      description: '【💀詛咒卡】留在手牌回合結束將信任 -3、自身髒汙 +5！花費 1 AP 召開說明會即可銷毀澄清。'
+    },
+    CURSE_GAFFE: {
+      id: 'CURSE_GAFFE',
+      code: '詛咒-失言',
+      isCurse: true,
+      exhaust: true,
+      name: '失言截圖炎上',
+      cost: 1,
+      targetType: 'none',
+      tags: ['curse'],
+      description: '【💀詛咒卡】留在手牌回合結束將信任 -3、自身髒汙 +5！花費 1 AP 公開致歉即可銷毀移除。'
+    },
+    CURSE_MONEY: {
+      id: 'CURSE_MONEY',
+      code: '詛咒-金流',
+      isCurse: true,
+      exhaust: true,
+      name: '政治獻金黑箱質疑',
+      cost: 1,
+      targetType: 'none',
+      tags: ['curse'],
+      description: '【💀詛咒卡】留在手牌回合結束將信任 -3、自身髒汙 +5！花費 1 AP 補件申報即可銷毀移除。'
+    },
+    CURSE_GANG: {
+      id: 'CURSE_GANG',
+      code: '詛咒-前科',
+      isCurse: true,
+      exhaust: true,
+      name: '黑道人脈側錄曝光',
+      cost: 1,
+      targetType: 'none',
+      tags: ['curse'],
+      description: '【💀詛咒卡】留在手牌回合結束將信任 -3、自身髒汙 +5！花費 1 AP 切割聲明即可銷毀移除。'
+    }
+  };
+
+  const POWER_CARDS = [
+    {
+      id: 'PWR_FACT_LAB',
+      code: '能力-查核室',
+      side: 'defender',
+      isPower: true,
+      name: '24H 事實查核戰情室',
+      cost: 2,
+      targetType: 'none',
+      tags: ['power', 'factcheck'],
+      description: '【⚡能力 Power（本場永久）】往後每回合自動揭露 1 張軸上暗牌，且每回信任 +3！'
+    },
+    {
+      id: 'PWR_CLEAN_FUND',
+      code: '能力-小額募款',
+      side: 'defender',
+      isPower: true,
+      name: '小額透明公開帳本',
+      cost: 2,
+      targetType: 'none',
+      tags: ['power', 'repair'],
+      description: '【⚡能力 Power（本場永久）】往後每回合自身髒汙自動 -5，並額外賺取 +12 參選金！'
+    },
+    {
+      id: 'PWR_MEME_BOT',
+      code: '能力-迷因工廠',
+      side: 'manipulator',
+      isPower: true,
+      name: '自動迷因演算法工廠',
+      cost: 2,
+      targetType: 'none',
+      tags: ['power', 'fog', 'hypnosis'],
+      description: '【⚡能力 Power（本場永久）】往後每回合隨機 1 群 +1 懷疑霧氣，且我方開局聲量倍率 +0.25！'
+    },
+    {
+      id: 'PWR_HOT_TOPIC',
+      code: '能力-流量引擎',
+      side: 'both',
+      isPower: true,
+      name: '演算法流量狂飆引擎',
+      cost: 2,
+      targetType: 'none',
+      tags: ['power', 'combo'],
+      description: '【⚡能力 Power（本場永久）】往後每次觸發 CHAIN 連鎖，本回合聲量倍率額外 +0.5！'
+    }
+  ];
+
+  const BACKGROUND_CARDS = {
+    BG_POL_1: {
+      id: 'BG_POL_1',
+      code: '世家-站台',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '父執輩大老全場力挺站台',
+      cost: 2,
+      targetType: 'voter',
+      isRally: true,
+      dirtGain: 4,
+      tags: ['bg', 'rally', 'policy'],
+      description: '【🏛️政治世家專屬】老縣長／立委親自站台力挺！目標向我方推進 2 立場，自身髒汙 +4。'
+    },
+    BG_POL_2: {
+      id: 'BG_POL_2',
+      code: '世家-固票',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '三代世襲組織網鐵票動員',
+      cost: 1,
+      targetType: 'none',
+      dirtGain: 4,
+      tags: ['bg', 'policy'],
+      description: '【🏛️政治世家專屬】動員家族樁腳與農漁會系統！對我方最有利或最需鞏固的 2 群選民各推進 1 立場。'
+    },
+    BG_RICH_1: {
+      id: 'BG_RICH_1',
+      code: '富豪-看板海',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '百面LED大看板＋競選物資大放送',
+      cost: 1,
+      targetType: 'voter',
+      isRally: true,
+      dirtGain: 10,
+      tags: ['bg', 'bribe', 'rally'],
+      description: '【💰富豪世家賄選】重金包下全城精華區看板與高價伴手禮！目標向我方推進 2 立場，自身髒汙 +10。'
+    },
+    BG_RICH_2: {
+      id: 'BG_RICH_2',
+      code: '富豪-奢華宴',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '私募千人海鮮綁樁流水席',
+      cost: 2,
+      targetType: 'none',
+      dirtGain: 14,
+      tags: ['bg', 'bribe', 'hypnosis'],
+      description: '【💰富豪世家賄選】高檔摸彩加上包車宴請！隨機 3 群選民向我方推進 1 立場，自身髒汙 +14。'
+    },
+    BG_GANG_1: {
+      id: 'BG_GANG_1',
+      code: '角頭-盯哨',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '黑衣兄弟投開票所外巡場威嚇',
+      cost: 1,
+      targetType: 'voter',
+      dirtGain: 12,
+      oppDirtGain: 6,
+      tags: ['bg', 'coercion'],
+      description: '【🕶️在地角頭威嚇】使目標陷入【冷感棄權 +1】或直接倒向我方 1 立場，對手髒汙 +6、自身髒汙 +12。'
+    },
+    BG_GANG_2: {
+      id: 'BG_GANG_2',
+      code: '角頭-圍場',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '帶隊砸場＋強迫地方樁腳封口',
+      cost: 2,
+      targetType: 'voter',
+      dirtGain: 16,
+      tags: ['bg', 'coercion', 'polarize'],
+      description: '【🕶️在地角頭威嚇】目標向我方劇烈推進 2 立場、對手下回合 -1 AP、撕裂 +12、自身髒汙 +16。'
+    },
+    BG_ORD_1: {
+      id: 'BG_ORD_1',
+      code: '素人-清流',
+      isBgCard: true,
+      bgCategory: 'family',
+      name: '菜市場徒步拜票：草根素人真實感動',
+      cost: 1,
+      targetType: 'voter',
+      selfDirtDelta: -10,
+      tags: ['bg', 'repair', 'policy'],
+      description: '【🌱普通素人專屬】無權貴包袱感動基層！目標向我方推進 1 立場、信任 +5、自身髒汙 -10。'
+    },
+    CNT_POL: {
+      id: 'CNT_POL',
+      code: '反制-世家',
+      isBgCard: true,
+      bgCategory: 'counter_family',
+      name: '世代正義：起底家族特權與世代壟斷',
+      cost: 1,
+      targetType: 'voter',
+      oppDirtGain: 16,
+      tags: ['counter', 'factcheck'],
+      description: '【🎯針對政治世家】揭露對方家族占用公有地與世襲利益！對手髒汙 +16、目標朝我方移動 1 立場（塞給對手「金流黑箱」詛咒）。'
+    },
+    CNT_RICH: {
+      id: 'CNT_RICH',
+      code: '反制-富豪',
+      isBgCard: true,
+      bgCategory: 'counter_family',
+      name: '國稅局檢舉：豪宅違建與逃漏稅查核',
+      cost: 1,
+      targetType: 'none',
+      oppDirtGain: 20,
+      tags: ['counter', 'factcheck'],
+      description: '【🎯針對富豪世家】追查對方海外帳戶與農舍豪宅！對手髒汙 +20、返還 +1 AP（塞給對手「金流黑箱」詛咒）。'
+    },
+    CNT_GANG: {
+      id: 'CNT_GANG',
+      code: '反制-掃黑',
+      isBgCard: true,
+      bgCategory: 'counter_family',
+      name: '全國掃黑連線：公開暴力側錄護選民',
+      cost: 1,
+      targetType: 'voter',
+      oppDirtGain: 18,
+      tags: ['counter', 'shield'],
+      description: '【🎯針對在地角頭】替目標掛上【清醒護盾】並朝我方移動 1 立場、對手髒汙 +18（塞給對手「黑道側錄」詛咒）。'
+    },
+    ATK_EDU_1: {
+      id: 'ATK_EDU_1',
+      code: '學歷-抄襲戰',
+      isBgCard: true,
+      bgCategory: 'education',
+      name: '逐字比對碩博士論文：高達 42% 重複率！',
+      cost: 1,
+      targetType: 'voter',
+      oppDirtGain: 16,
+      tags: ['attack', 'smear', 'factcheck'],
+      description: '【🎓針對學歷資格】公開論文比對圖表震撼學界與年輕族群！對手髒汙 +16、目標推進 1 立場，並塞入「論文疑雲」詛咒！'
+    },
+    ATK_EDU_2: {
+      id: 'ATK_EDU_2',
+      code: '學歷-學倫會',
+      isBgCard: true,
+      bgCategory: 'education',
+      name: '急召校方學倫會審查：撤銷學位危機',
+      cost: 2,
+      targetType: 'none',
+      oppDirtGain: 22,
+      tags: ['attack', 'counter'],
+      description: '【🎓針對學歷資格】引爆全國學倫風波！對手髒汙 +22、隨機 1 群推進 1 立場，並塞入「論文疑雲」詛咒！'
+    },
+    ATK_NET_1: {
+      id: 'ATK_NET_1',
+      code: '人脈-密會照',
+      isBgCard: true,
+      bgCategory: 'network',
+      name: '狗仔直擊：深夜高級招待所密會建商大亨',
+      cost: 1,
+      targetType: 'voter',
+      oppDirtGain: 18,
+      tags: ['attack', 'smear'],
+      description: '【🏢針對財團人脈】曝光進出豪宅招待所畫面！對手髒汙 +18、目標推進 1 立場，塞入「金流黑箱」詛咒！'
+    },
+    ATK_NET_2: {
+      id: 'ATK_NET_2',
+      code: '人脈-名嘴鏈',
+      isBgCard: true,
+      bgCategory: 'network',
+      name: '起底名嘴節目業配＋切出失言音檔',
+      cost: 1,
+      targetType: 'none',
+      oppDirtGain: 16,
+      tags: ['attack', 'counter'],
+      description: '【📺針對媒體人脈】引爆側翼名嘴互相卸責！對手髒汙 +16、信任與撕裂波動，並塞入「失言炎上」詛咒！'
+    },
+    ATK_NET_3: {
+      id: 'ATK_NET_3',
+      code: '人脈-宮廟帳',
+      isBgCard: true,
+      bgCategory: 'network',
+      name: '舉報香油錢與地方派系不法餐會綁樁',
+      cost: 1,
+      targetType: 'voter',
+      oppDirtGain: 16,
+      tags: ['attack', 'counter'],
+      description: '【🏮針對宮廟社團】破除樁腳封閉動員！對手髒汙 +16、目標推進 1 立場，並塞入「黑道側錄」詛咒！'
+    },
+    CNT_CLEAN: {
+      id: 'CNT_CLEAN',
+      code: '清白-總澄清',
+      isBgCard: true,
+      bgCategory: 'cleanse',
+      name: '萬頁原始資料公開：一舉銷毀抹黑疑雲',
+      cost: 1,
+      targetType: 'none',
+      selfDirtDelta: -14,
+      tags: ['repair', 'factcheck'],
+      description: '【🧼緊急洗白清詛咒】立刻銷毀手牌與牌庫中所有【詛咒卡】、自身髒汙 -14、信任 +6！'
+    },
+    CLASH_FAM: {
+      id: 'CLASH_FAM',
+      code: '雙世家互咬',
+      isBgCard: true,
+      bgCategory: 'clash',
+      name: '同背景世紀大亂鬥：你們家祖產更黑！',
+      cost: 2,
+      targetType: 'voter',
+      oppDirtGain: 24,
+      dirtGain: 8,
+      tags: ['clash', 'attack', 'polarize'],
+      description: '【⚔️雙方同家庭身分限定】熟門熟路互揭瘡疤！目標推進 2 立場、對手髒汙 +24、自身髒汙 +8、抽 1 牌！'
+    },
+    CLASH_EDU: {
+      id: 'CLASH_EDU',
+      code: '雙學霸公審',
+      isBgCard: true,
+      bgCategory: 'clash',
+      name: '同級學歷論文交叉比對：學術擂台戰',
+      cost: 2,
+      targetType: 'none',
+      oppDirtGain: 20,
+      tags: ['clash', 'factcheck', 'attack'],
+      description: '【⚔️雙方同學歷限定】互指對方才是抄襲慣犯！對手髒汙 +20、塞 1 張「論文疑雲」給對手，且我方聲量倍率 +0.5！'
+    },
+    CLASH_NET: {
+      id: 'CLASH_NET',
+      code: '同圈暗戰',
+      isBgCard: true,
+      bgCategory: 'clash',
+      name: '共同人脈圈搶樁倒戈：大金主臨陣變心',
+      cost: 2,
+      targetType: 'voter',
+      oppDirtGain: 18,
+      tags: ['clash', 'rally'],
+      description: '【⚔️雙方同人脈限定】從共同人脈圈撬走關鍵票源！目標強烈推進 2 立場、對手髒汙 +18 並返還 +1 AP！'
+    },
+    CLASH_PARTY: {
+      id: 'CLASH_PARTY',
+      code: '藍綠對決',
+      isBgCard: true,
+      bgCategory: 'clash',
+      name: '藍綠基本盤總動員：意識形態決戰夜',
+      cost: 2,
+      targetType: 'none',
+      isRally: true,
+      tags: ['clash', 'rally', 'polarize'],
+      description: '【💙vs💚 藍綠對壘王牌】全場 3 群選民各朝我方推進 1 立場、本回合聲量倍率 +0.5！'
+    },
+    INC_VILLAGE: {
+      id: 'INC_VILLAGE',
+      code: '現任里長資源',
+      isRoleCard: true,
+      roleType: 'incumbent',
+      name: '里長巷口廣播＋社區共餐辦桌',
+      cost: 1,
+      targetType: 'voter',
+      isRally: true,
+      tags: ['role', 'rally'],
+      description: '【👑現任里長專屬】用里長廣播與共餐鞏固長輩及基層！目標推進 2 立場並減 1 冷感。'
+    },
+    INC_COUNCIL: {
+      id: 'INC_COUNCIL',
+      code: '現任議員資源',
+      isRoleCard: true,
+      roleType: 'incumbent',
+      name: '議員地方建議款＋議會預算杯葛',
+      cost: 2,
+      targetType: 'voter',
+      oppDirtGain: 12,
+      tags: ['role', 'policy'],
+      description: '【👑現任議員專屬】握有建設配合款籌碼！目標推進 2 立場、對手髒汙 +12 並抽 1 張牌。'
+    },
+    INC_LEG: {
+      id: 'INC_LEG',
+      code: '現任立委資源',
+      isRoleCard: true,
+      roleType: 'incumbent',
+      name: '國會質詢霸台＋中央部會資源調度',
+      cost: 2,
+      targetType: 'none',
+      oppDirtGain: 14,
+      tags: ['role', 'rally', 'coercion'],
+      description: '【👑現任立委專屬】佔領全國媒體麥克風！2 群選民推進 1 立場、對手髒汙 +14、對手下回合 -1 AP！'
+    }
+  };
+
+  function buildDynamicProfileCards(side, myProfile, oppProfile, isIncumbent, officeTier) {
+    const cards = [];
+    const notes = [];
+    const my = myProfile || {};
+    const opp = oppProfile || {};
+
+    const addTpl = (tpl) => {
+      if (!tpl) return;
+      cards.push(Object.assign({}, tpl, { side }));
+    };
+
+    // 1. 己方出身家庭卡片
+    if (my.family === 'political') {
+      addTpl(BACKGROUND_CARDS.BG_POL_1);
+      addTpl(BACKGROUND_CARDS.BG_POL_2);
+      notes.push('🏛️ 政治世家解鎖：站台／世襲固票牌');
+    } else if (my.family === 'wealthy') {
+      addTpl(BACKGROUND_CARDS.BG_RICH_1);
+      addTpl(BACKGROUND_CARDS.BG_RICH_2);
+      notes.push('💰 富豪世家解鎖：看板海／流水席賄選牌');
+    } else if (my.family === 'gang') {
+      addTpl(BACKGROUND_CARDS.BG_GANG_1);
+      addTpl(BACKGROUND_CARDS.BG_GANG_2);
+      notes.push('🕶️ 在地角頭解鎖：盯哨／圍場威嚇牌');
+    } else {
+      addTpl(BACKGROUND_CARDS.BG_ORD_1);
+      notes.push('🌱 普通素人體質：免疫權貴黑金針對＋信任開局 +8');
+    }
+
+    // 2. 針對對手出身／學歷／人脈（混合制：普通／實務／獨行各自免疫對應攻擊）
+    if (opp.family === 'political') {
+      addTpl(BACKGROUND_CARDS.CNT_POL);
+      notes.push('🎯 針對對方政治世家：加入「起底家族特權」');
+    } else if (opp.family === 'wealthy') {
+      addTpl(BACKGROUND_CARDS.CNT_RICH);
+      notes.push('🎯 針對對方富豪世家：加入「豪宅逃漏稅查核」');
+    } else if (opp.family === 'gang') {
+      addTpl(BACKGROUND_CARDS.CNT_GANG);
+      notes.push('🎯 針對對方在地角頭：加入「全國掃黑側錄」');
+    }
+
+    if (opp.education && opp.education !== 'practical') {
+      addTpl(BACKGROUND_CARDS.ATK_EDU_1);
+      addTpl(BACKGROUND_CARDS.ATK_EDU_2);
+      notes.push(`🎓 針對對方學歷（${EDUCATION_BACKGROUNDS[opp.education].name}）：解鎖論文抄襲／學倫檢舉`);
+    }
+
+    if (opp.network === 'tycoon') {
+      addTpl(BACKGROUND_CARDS.ATK_NET_1);
+      notes.push('🏢 針對對方財團人脈：解鎖密會建商偷拍');
+    } else if (opp.network === 'media') {
+      addTpl(BACKGROUND_CARDS.ATK_NET_2);
+      notes.push('📺 針對對方媒體人脈：解鎖名嘴金流揭密');
+    } else if (opp.network === 'temple') {
+      addTpl(BACKGROUND_CARDS.ATK_NET_3);
+      notes.push('🏮 針對對方宮廟人脈：解鎖派系餐會舉報');
+    }
+
+    // 3. 雙方剛好都有符合同身分時，額外解鎖高爆發正面互咬王牌
+    if (my.family && my.family !== 'ordinary' && my.family === opp.family) {
+      addTpl(BACKGROUND_CARDS.CLASH_FAM);
+      notes.push('⚔️ 雙方同為權貴/角頭世家：解鎖「雙世家互咬」王牌！');
+    }
+    if (my.education && my.education !== 'practical' && my.education === opp.education) {
+      addTpl(BACKGROUND_CARDS.CLASH_EDU);
+      notes.push('⚔️ 雙方同具學位履歷：解鎖「雙學霸論文公審」王牌！');
+    }
+    if (my.network && my.network !== 'solo' && my.network === opp.network) {
+      addTpl(BACKGROUND_CARDS.CLASH_NET);
+      notes.push('⚔️ 雙方共用同人脈圈：解鎖「搶樁倒戈」王牌！');
+    }
+
+    // 4. 藍綠政黨對決王牌與清詛咒澄清卡
+    if (my.party && opp.party && my.party !== opp.party) {
+      addTpl(BACKGROUND_CARDS.CLASH_PARTY);
+    }
+    addTpl(BACKGROUND_CARDS.CNT_CLEAN);
+
+    // 5. 現任職務階梯專屬資源牌（里長／議員／立委；市長使用既有現任市長專屬牌）
+    if (isIncumbent) {
+      if (officeTier === 'village') {
+        addTpl(BACKGROUND_CARDS.INC_VILLAGE);
+        notes.push('👑 現任里長特權：加入「里長巷口廣播＋社區共餐」');
+      } else if (officeTier === 'council') {
+        addTpl(BACKGROUND_CARDS.INC_COUNCIL);
+        notes.push('👑 現任議員特權：加入「建議款＋預算杯葛」');
+      } else if (officeTier === 'legislator') {
+        addTpl(BACKGROUND_CARDS.INC_LEG);
+        notes.push('👑 現任立委特權：加入「國會質詢霸台＋部會資源」');
+      }
+    }
+
+    return { cards, notes };
+  }
+
   const AI_PROFILES = [
     {
       id: 'collaborator',
@@ -1266,6 +1801,16 @@
     INSTITUTIONS,
     INSTITUTION_CARDS,
     ROLE_CARDS,
+    PARTIES,
+    FAMILY_BACKGROUNDS,
+    EDUCATION_BACKGROUNDS,
+    NETWORK_BACKGROUNDS,
+    CARD_COATINGS,
+    CURSE_CARDS,
+    POWER_CARDS,
+    BACKGROUND_CARDS,
+    rollMatchProfiles,
+    buildDynamicProfileCards,
     AI_PROFILES,
     TURN_EVENTS,
     RANDOM_NEWS_EVENTS,

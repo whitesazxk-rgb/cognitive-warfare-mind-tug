@@ -1,0 +1,17 @@
+{
+  "name": "心智拉鋸：202X 台灣選戰手機版",
+  "short_name": "心智拉鋸",
+  "description": "台灣選舉與認知作戰題材策略卡牌對戰手機遊戲，支援單人 Roguelike 選戰之路與好友連線對戰。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "assets/live2d/sunshine/idle.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -2,630 +2,635 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>心智拉鋸：202X 台灣縣市選民光譜戰（2.5D 對桌牌局版）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>心智拉鋸：202X 台灣選戰手機版</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- 啟動設定畫面 -->
-  <div id="setup-modal" class="modal-overlay">
-    <div class="modal-box setup-modal-box">
-      <div class="setup-versus-banner">
-        <div class="versus-char atk">
-          <img id="banner-atk-img" src="assets/cutout-shadow-1.png" alt="抹黑選戰候選人" />
-          <div class="versus-meta">
-            <span class="versus-tag">負面抹黑候選人</span>
-            <strong>抹黑選戰候選人</strong>
-            <small>空頭支票兩萬・人身攻擊・把柄查水表</small>
-          </div>
-        </div>
-        <div class="versus-emblem">VS</div>
-        <div class="versus-char def">
-          <img id="banner-def-img" src="assets/cutout-politician-1.png" alt="陽光政見候選人" />
-          <div class="versus-meta">
-            <span class="versus-tag">正面陽光候選人</span>
-            <strong>陽光政見候選人</strong>
-            <small>拆穿假紅包・反賄選檢舉・乾淨選風</small>
-          </div>
+  <div class="app-viewport" id="app-viewport">
+    <div class="mobile-shell" id="mobile-shell">
+      <!-- 頂部系統微列（聲音 / 規則 / 桌機寬度切換） -->
+      <div class="shell-utility-bar" id="shell-utility-bar">
+        <span class="shell-brand-mini">📡 心智拉鋸 202X</span>
+        <div class="shell-utility-actions">
+          <button type="button" class="mini-util-btn" id="bgm-btn" title="切換選舉戰歌">🎵 戰歌</button>
+          <button type="button" class="mini-util-btn" id="mute-btn" title="靜音切換">🔊</button>
+          <button type="button" class="mini-util-btn" id="rules-open-btn" title="規則圖鑑">📘</button>
+          <button type="button" class="mini-util-btn desktop-only-btn" id="wide-toggle-btn" title="桌機寬檢視切換">📱</button>
         </div>
       </div>
 
-      <h1>心智拉鋸：202X 台灣縣市候選人對決</h1>
-      <p class="subtitle">
-        兩位政治候選人的高壓選戰對決！一方使出空頭支票賄選、人身攻擊與機關施壓，另一方以預算查核、檢舉反賄與陽光政見迎戰；同時管理「社會信任」、「社會撕裂度」與雙方「選風髒汙值」，即時看著市民在微縮城市裡對話、吵架或衝向造勢廣場！
-      </p>
+      <!-- 1. 首頁：雙主角政論對壘 -->
+      <section class="screen active" id="screen-home">
+        <div class="home-broadcast-badge">LIVE ・ 202X 台灣大選政論特別節目</div>
+        <div class="home-debate-stage">
+          <div class="home-fighter left-fighter" id="home-fighter-smear">
+            <div class="fighter-aura smear"></div>
+            <img id="home-smear-img" class="fighter-live-img" src="assets/live2d/smear/idle.png" alt="抹黑選戰候選人 蔣致遠" />
+            <div class="fighter-plate smear">
+              <span class="plate-tag">🎭 抹黑選戰</span>
+              <strong>蔣致遠</strong>
+              <small>空頭支票・認知霧氣・爆料公審</small>
+            </div>
+          </div>
 
-      <div class="setup-section">
-        <span class="setup-label">1. 選擇遊玩模式</span>
-        <div class="mode-grid" id="mode-options">
-          <button type="button" class="option-btn selected" data-mode="1p-def">
-            <div class="opt-title">單人：扮演陽光政見候選人</div>
-            <div class="opt-desc">迎戰抹黑候選人！拆穿普發兩萬假紅包、檢舉賄選並爭取選民信任。</div>
+          <div class="home-vs-center">
+            <div class="vs-spark">VS</div>
+            <div class="debate-subtitle">誰能奪下最後選票？</div>
+          </div>
+
+          <div class="home-fighter right-fighter" id="home-fighter-sunshine">
+            <div class="fighter-aura sunshine"></div>
+            <img id="home-sunshine-img" class="fighter-live-img" src="assets/live2d/sunshine/idle.png" alt="陽光政見候選人 林明軒" />
+            <div class="fighter-plate sunshine">
+              <span class="plate-tag">☀️ 陽光政見</span>
+              <strong>林明軒</strong>
+              <small>SIFT 查核・預算公開・護盾反擊</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-title-block">
+          <h1>心智拉鋸：台灣選戰</h1>
+          <p>非對稱政治攻防 × Roguelike 晉級 × 城市民意即時拉鋸</p>
+        </div>
+
+        <div class="home-cta-stack">
+          <button type="button" class="cta-hero-btn primary" id="go-single-btn">
+            <span class="cta-icon">🎮</span>
+            <span class="cta-text">
+              <strong>單人模式</strong>
+              <small>劇情晉級（里長➔市長）或 自由對局</small>
+            </span>
+            <span class="cta-arrow">▶</span>
           </button>
-          <button type="button" class="option-btn" data-mode="1p-atk">
-            <div class="opt-title">單人：扮演抹黑選戰候選人</div>
-            <div class="opt-desc">迎戰陽光候選人！操作空頭支票、人身攻擊與機關施壓，但小心髒汙值反噬！</div>
+          <button type="button" class="cta-hero-btn accent" id="go-multi-btn">
+            <span class="cta-icon">🌐</span>
+            <span class="cta-text">
+              <strong>多人模式</strong>
+              <small>公開網路連房 ／ 自訂房名邀戰好友</small>
+            </span>
+            <span class="cta-arrow">▶</span>
           </button>
-          <button type="button" class="option-btn" data-mode="2p">
-            <div class="opt-title">雙人同機熱座對戰（1v1）</div>
-            <div class="opt-desc">兩位候選人輪流坐上主桌操作，內建換手防偷看遮罩。</div>
-          </button>
-          <button type="button" class="option-btn" data-mode="online">
-            <div class="opt-title">🌐 網路連線對戰（快速配對／房號）</div>
-            <div class="opt-desc">公開隨機配對或開 6 碼房號與好友對戰，雙方還能看到彼此上傳的明星造型！</div>
-          </button>
-          <button type="button" class="option-btn campaign-mode-btn" data-mode="campaign">
-            <div class="opt-title">🏆 選戰之路（Roguelike 4 關晉級）</div>
-            <div class="opt-desc">里長 ➔ 議員 ➔ 縣市長 ➔ 總統大選！10 張起家構築牌庫、招募幕僚遺物、抉擇政治事件。</div>
-          </button>
-        </div>
-      </div>
-
-      <div class="setup-section campaign-setup-section hidden" id="campaign-setup-section">
-        <span class="setup-label">2. 🏆 選擇「選戰之路」陣營與存檔</span>
-        <div class="mode-grid" id="campaign-side-options">
-          <button type="button" class="option-btn selected" data-cside="defender">
-            <div class="opt-title">☀️ 陽光政見候選人（清廉守衛流）</div>
-            <div class="opt-desc">靠查核拆彈、清白洗白與政見造勢從基層里長一路打進總統府。</div>
-          </button>
-          <button type="button" class="option-btn" data-cside="manipulator">
-            <div class="opt-title">🎭 抹黑選戰候選人（話題帶風向流）</div>
-            <div class="opt-desc">靠空頭支票、潑髒水與髒汙公審滾雪球奪下全國寶座。</div>
-          </button>
-        </div>
-        <div class="campaign-resume-box hidden" id="campaign-resume-box">
-          <span id="campaign-resume-info">偵測到進行中的選戰之路存檔</span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-primary" id="campaign-resume-btn">▶️ 繼續現有進度</button>
-            <button type="button" class="btn-secondary" id="campaign-reset-btn">🗑️ 清除重來</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="setup-section online-lobby-section hidden" id="online-lobby-section">
-        <span class="setup-label">2. 連線大廳（公開配對／好友房號）</span>
-
-        <div class="online-status-bar">
-          <div class="online-status-left">
-            <span class="status-dot disconnected" id="online-status-dot"></span>
-            <span id="online-status-text">尚未連線</span>
-          </div>
-          <span class="online-stats-pill" id="online-stats-pill">線上 0 人｜配對中 0｜對戰中 0 桌</span>
-        </div>
-
-        <details class="server-config-details">
-          <summary>伺服器網址設定（本機開服免改；遠端跨網連線可填寫公開網址）</summary>
-          <div class="server-config-row">
-            <input type="text" id="custom-server-input" class="lobby-input" placeholder="例如 https://xxx.onrender.com 或 ws://192.168.1.50:3000" />
-            <button type="button" class="btn-secondary" id="reconnect-server-btn">連線／套用</button>
-            <button type="button" class="btn-secondary" id="reset-server-btn">重設預設</button>
-          </div>
-        </details>
-
-        <div class="nickname-row">
-          <label for="player-nickname-input">玩家暱稱：</label>
-          <input type="text" id="player-nickname-input" class="lobby-input" maxlength="16" placeholder="輸入你在牌桌上的稱呼（最多 16 字）" />
-        </div>
-
-        <div id="online-alert" class="online-alert hidden"></div>
-
-        <div class="online-cards-grid">
-          <!-- 左卡：公開快速配對 -->
-          <div class="lobby-card">
-            <div class="lobby-card-title">⚡ 公開快速配對</div>
-            <p class="lobby-card-desc">系統自動為你尋找正在線上的對手，可選擇偏好陣營與戰場縣市。</p>
-            <div class="lobby-field">
-              <label for="qm-side-select">偏好陣營</label>
-              <select id="qm-side-select" class="lobby-select">
-                <option value="random">🎲 隨機分配陣營（推薦）</option>
-                <option value="defender">🛡️ 偏好扮演透明防禦方</option>
-                <option value="manipulator">🕵️ 偏好扮演認知操弄方</option>
-              </select>
-            </div>
-            <button type="button" class="btn-primary lobby-full-btn" id="quick-match-btn">⚡ 開始公開快速配對</button>
-            <div class="lobby-waiting-box hidden" id="qm-waiting-box">
-              <div class="waiting-pulse" id="qm-waiting-text">正在配對佇列中尋找對手…</div>
-              <button type="button" class="btn-secondary" id="cancel-qm-btn">取消排隊</button>
-            </div>
-          </div>
-
-          <!-- 右卡：好友房號私人房 -->
-          <div class="lobby-card">
-            <div class="lobby-card-title">🔑 好友房號對戰</div>
-            <p class="lobby-card-desc">開好房間產生 6 碼房號或邀請連結，好友輸入房號即可直接坐上對面！</p>
-            <div class="lobby-field-inline">
-              <select id="host-side-select" class="lobby-select">
-                <option value="random">房主陣營：🎲 隨機</option>
-                <option value="defender">房主陣營：🛡️ 防禦方</option>
-                <option value="manipulator">房主陣營：🕵️ 操弄方</option>
-              </select>
-              <button type="button" class="btn-primary" id="create-room-btn">建立私人房</button>
-            </div>
-
-            <div class="lobby-waiting-box room-code-box hidden" id="waiting-room-box">
-              <div class="room-code-label">已開啟私人房，等待好友加入…</div>
-              <div class="created-room-code" id="created-room-code">------</div>
-              <div class="room-share-btns">
-                <button type="button" class="btn-secondary" id="copy-code-btn">📋 複製房號</button>
-                <button type="button" class="btn-secondary" id="copy-link-btn">🔗 複製邀請連結</button>
-                <button type="button" class="btn-secondary" id="close-room-btn">取消房間</button>
-              </div>
-            </div>
-
-            <div class="lobby-divider"><span>或輸入好友房號加入</span></div>
-            <div class="lobby-field-inline">
-              <input type="text" id="join-room-input" class="lobby-input room-join-input" maxlength="6" placeholder="輸入 6 碼房號" />
-              <button type="button" class="btn-end-turn" id="join-room-btn">加入房間</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="setup-section" id="ai-profile-section">
-        <span class="setup-label">2. 選擇 AI 對手流派（單人扮演防禦方時套用）</span>
-        <div class="mode-grid" id="ai-profile-options"></div>
-      </div>
-
-      <div class="setup-section" id="ai-difficulty-section">
-        <span class="setup-label">3. 選擇 AI 思考強度</span>
-        <div class="mode-grid" id="ai-difficulty-options">
-          <button type="button" class="option-btn selected" data-diff="tactical">
-            <div class="opt-title">戰情精算 AI（推薦・具挑戰性）</div>
-            <div class="opt-desc">精算選民票倉價值、破盾順序、紅利門檻與選前72小時加速，絕不亂打死牌。</div>
-          </button>
-          <button type="button" class="option-btn" data-diff="standard">
-            <div class="opt-title">標準練習 AI</div>
-            <div class="opt-desc">保留基本出牌常識並帶有適度策略起伏，適合熟悉卡牌與機制。</div>
-          </button>
-        </div>
-      </div>
-
-      <div class="setup-section">
-        <span class="setup-label">4. 選擇戰場縣市（預設隨機抽選台灣 22 縣市）</span>
-        <select id="city-select" class="city-select">
-          <option value="random">🎲 隨機抽選台灣 22 縣市（每局不同戰場）</option>
-        </select>
-      </div>
-
-      <!-- 明星三缺一風候選人舞台 -->
-      <div class="setup-section star-stage-section" id="star-stage-section">
-        <div class="star-stage-head">
-          <span class="setup-label" style="margin:0;">5. 🌟 明星舞台：選擇候選人形象或上傳照片生成（仿明星三缺一）</span>
-          <div class="star-target-tabs">
-            <button type="button" class="star-tab-btn active" id="star-tab-self">設定我方形象</button>
-            <button type="button" class="star-tab-btn" id="star-tab-opp">設定對手形象（單人／熱座）</button>
-          </div>
-        </div>
-        <div class="star-stage-body">
-          <div class="star-preview-panel">
-            <div class="star-preview-stage" id="star-preview-stage">
-              <div class="opp-mood-fx preview-mood-fx" id="star-preview-mood-fx" aria-hidden="true"></div>
-              <img id="star-preview-img" class="star-preview-img" src="assets/cutout-politician-1.png" alt="候選人預覽" />
-            </div>
-            <div class="star-preview-name" id="star-preview-name">暖男市長阿明</div>
-            <div class="star-preview-desc" id="star-preview-desc">陽光政見・高人氣親民派</div>
-            <div class="star-mood-bar" id="star-mood-bar">
-              <button type="button" class="star-mood-btn active" data-preview-mood="idle">待機</button>
-              <button type="button" class="star-mood-btn" data-preview-mood="taunt">心情好</button>
-              <button type="button" class="star-mood-btn" data-preview-mood="sulk">生悶氣</button>
-              <button type="button" class="star-mood-btn" data-preview-mood="cast">出招</button>
-            </div>
-            <div class="star-upload-actions">
-              <input type="file" id="photo-upload-input" accept="image/*" class="hidden" />
-              <button type="button" class="btn-secondary" id="upload-photo-btn">📷 上傳照片生成明星臉</button>
-              <button type="button" class="btn-secondary hidden" id="clear-photo-btn">還原預設明星</button>
-            </div>
-            <label class="star-badge-only-label">
-              <input type="checkbox" id="badge-only-check" /> 僅在原本人物旁顯示代表圓頭像（不套版 Q 版身軀）
-            </label>
-          </div>
-          <div class="star-preset-grid" id="star-preset-grid"></div>
-        </div>
-      </div>
-
-      <!-- 四大憲政機關控制權設定 -->
-      <div class="setup-section inst-setup-section" id="inst-setup-section">
-        <span class="setup-label">6. 🏛️ 四大憲政機關控制權（掌握機關將獲得專屬特權手牌）</span>
-        <select id="inst-mode-select" class="city-select">
-          <option value="random">🎲 隨機公平分配（雙方各掌 2 個機關）</option>
-          <option value="custom">⚙️ 手動自訂四大機關歸屬（立法院／行政院／地方政府／總統府）</option>
-        </select>
-        <div class="inst-custom-grid hidden" id="inst-custom-grid">
-          <div class="inst-cfg-item">
-            <label for="inst-legislative">🏛️ 立法院</label>
-            <select id="inst-legislative" class="lobby-select">
-              <option value="defender">☀️ 陽光政見候選人</option>
-              <option value="manipulator">🎭 抹黑選戰候選人</option>
-              <option value="neutral">⚖️ 中立無特權</option>
-            </select>
-          </div>
-          <div class="inst-cfg-item">
-            <label for="inst-executive">🏢 行政院</label>
-            <select id="inst-executive" class="lobby-select">
-              <option value="defender">☀️ 陽光政見候選人</option>
-              <option value="manipulator">🎭 抹黑選戰候選人</option>
-              <option value="neutral">⚖️ 中立無特權</option>
-            </select>
-          </div>
-          <div class="inst-cfg-item">
-            <label for="inst-local">🏙️ 地方政府</label>
-            <select id="inst-local" class="lobby-select">
-              <option value="manipulator">🎭 抹黑選戰候選人</option>
-              <option value="defender">☀️ 陽光政見候選人</option>
-              <option value="neutral">⚖️ 中立無特權</option>
-            </select>
-          </div>
-          <div class="inst-cfg-item">
-            <label for="inst-presidential">🇹🇼 總統府</label>
-            <select id="inst-presidential" class="lobby-select">
-              <option value="manipulator">🎭 抹黑選戰候選人</option>
-              <option value="defender">☀️ 陽光政見候選人</option>
-              <option value="neutral">⚖️ 中立無特權</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap;">
-        <button type="button" class="btn-secondary" id="open-rules-from-setup">查看完整規則與狀態說明</button>
-        <button type="button" class="btn-primary" id="start-game-btn">坐上牌桌・開始選戰</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 雙人換手遮罩 -->
-  <div id="handoff-modal" class="modal-overlay hidden">
-    <div class="modal-box" style="max-width: 480px; text-align: center;">
-      <h2 id="handoff-title">請交由下一位玩家坐上主桌</h2>
-      <p class="subtitle" id="handoff-desc">為避免手牌與暗牌情報外洩，請確認對手已移開視線。</p>
-      <button type="button" class="btn-primary" id="handoff-ready-btn">我已就位，揭開手牌</button>
-    </div>
-  </div>
-
-  <!-- 規則說明彈窗 -->
-  <div id="rules-modal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <h2>《心智拉鋸》第一人稱對桌規則指南</h2>
-      <ul class="rules-list">
-        <li><strong>勝利條件</strong>：共 8 回合，開票時取得最多<strong>有效選票</strong>者勝（總基礎票倉 100 票）。</li>
-        <li><strong>謠言擴散 1 ➔ 2 ➔ 3 💥 軌道</strong>：操弄方埋下的貼文會顯示 3 格進度燈條，每回合自動推進 1 格，<strong>踏入第 3 格即立刻全面引爆！</strong>第 6～8 回合所有新貼文加速直入第 2 格。防禦方切記勿對「正常市民抱怨（誘餌）」誤用強制下架令，否則觸發【獵巫反彈】。</li>
-        <li><strong>城市棋子走動與即時對話</strong>：微縮城市裡的五顆選民西洋棋會隨立場走動（越往我方下方走＝越挺我方），出牌時會跳出震驚／開心反應；當<strong>信任存摺偏低（&lt;40）</strong>時選民會出現反對政府的小對話，<strong>信任偏高（&gt;=70）</strong>時則會主動提醒大家別看假消息。</li>
-        <li><strong>四大心智與滲透狀態（來源／效果／解法）</strong>：
-          <ul>
-            <li><strong>清醒護盾</strong>：由「事前預防接種」、「吹哨保護」、「基礎設施備援」部署；可抵擋下一次假訊息引爆、把柄脅迫或霧氣引爆並回復信任。</li>
-            <li><strong>懷疑霧氣（上限 3 層）</strong>：由 `M01`、`M03`、`M06`、`M08`、`M15` 累積；第 4 回合跳電或打出 `M12 突發危機認知突變` 時引爆，每層扣 1 立場。可用 `D05` 清空或 `D01`/`D04`/`D07`/`D11`/`D14` 清除，或靠護盾全擋。</li>
-            <li><strong>冷感棄權（上限 3 層）</strong>：每層降低 25% 有效投票率；可用「溫和跨世代對話」、「二不二要自律更正」、「庶民防腐劑」喚醒。</li>
-            <li><strong>受脅迫節點</strong>：由「境外辦證債務把柄」施加，每回合讓操弄方 +1 AP 且立場 -1；唯獨「跨境防詐與吹哨保護」可解除。</li>
-          </ul>
-        </li>
-        <li><strong>社會撕裂度（0～100，開局 25）與城市 NPC 互動</strong>：城市內有 5 顆核心選民棋子與 12 位迷你市民自由走動對話；<strong>&gt;= 45</strong> 時紅藍 NPC 會當街面對面吵架；<strong>&gt;= 75</strong> 觸發【🔥 社會大撕裂】（理性派 +1 冷感、操弄方抽 1 牌）；降至 <strong>&lt;= 25</strong> 觸發【🌈 公民大和解】（信任 +8、全場清 1 層霧氣）。</li>
-        <li><strong>催眠混亂、廣場造勢與 12 大卡牌連鎖</strong>：帶催眠效果的卡會使選民出現 🌀 暈眩搖擺；打出【造勢卡】時候選人會在中央廣場開麥舞台造勢吸引市民圍觀；同回合依標籤連出多張卡將發動專屬「CHAIN」連鎖大招！第 2、3、5、7 回合還會隨機抽出突發新聞頭條改變戰局。</li>
-        <li><strong>雙候選人對決、選風髒汙值（0～100）與攻防增幅</strong>：抹黑方擁有多張<strong>潑髒水抹黑卡</strong>（如匿名黑函、移花接木、人身攻擊）可墊高防守方髒汙；防守方則有<strong>洗白反擊卡</strong>（如公開金流提告、直播直球起底）能降低自身髒汙並反讓對手髒汙飆升！此外雙方皆有<strong>「髒汙增幅卡」</strong>，對手髒汙越過門檻時會爆發 2～3 倍威力或返還 AP；任一方髒汙 <strong>&gt;= 50</strong> 每回合拖累信任 -6、撕裂 +6，<strong>&gt;= 75</strong> 引發選民公憤反噬倒戈！若空頭支票遭拆穿則觸發【支票跳票大反噬】。</li>
-        <li><strong>👑 現任執政 VS 🔥 在野挑戰者（隨機身分與專屬牌）</strong>：每場開局隨機決定抹黑候選人與陽光候選人誰擔任<strong>現任市長／執政方</strong>、誰擔任<strong>在野黨挑戰者</strong>，並各自將 2 張對應身分專屬卡牌洗入牌庫（抹黑現任：剪綵綁標／壓新聞；抹黑在野：下架動員／議會咆哮；陽光現任：執政儀表板／應變中心；陽光在野：監督查弊／革新換新）。</li>
-        <li><strong>四大憲政機關掌控權</strong>：開局分配的立法院、行政院、地方政府、總統府會將專屬特權牌洗入掌控方牌庫（例如強推爭議法案／查水表 vs 立法保護社會／檢調逮捕造謠者／透明市政巡迴／元首團結演說）。</li>
-        <li><strong>信任存摺（0～100，開局 55）</strong>：<strong>&gt;= 75</strong> 時 `D05`/`D10` 額外 +1 立場；<strong>&lt; 30</strong> 時 `D03` 僅回 +1 信任且 `D06` 僅能拉動 1 個群體。</li>
-      </ul>
-      <div style="text-align: right; margin-top: 16px;">
-        <button type="button" class="btn-primary" id="close-rules-btn">關閉</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 開票結算彈窗 -->
-  <div id="result-modal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <h2 id="result-title">最終開票結果</h2>
-      <p id="result-summary" class="subtitle"></p>
-      <table class="result-table">
-        <thead>
-          <tr>
-            <th>選民群體</th>
-            <th>有效票 / 總票</th>
-            <th>操弄方得票</th>
-            <th>防禦方得票</th>
-            <th>棄權</th>
-          </tr>
-        </thead>
-        <tbody id="result-tbody"></tbody>
-      </table>
-      <div style="display: flex; justify-content: flex-end; gap: 10px; align-items: center; flex-wrap: wrap;">
-        <span id="rematch-status-text" class="rematch-status hidden"></span>
-        <button type="button" class="btn-secondary hidden" id="rematch-btn">🔄 交換陣營再戰一局</button>
-        <button type="button" class="btn-primary" id="play-again-btn">返回大廳 / 開新局</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 競選總部整備室（Roguelike 關卡間構築） -->
-  <div id="campaign-hub-modal" class="modal-overlay hidden">
-    <div class="modal-box campaign-hub-box">
-      <div class="hub-top-row">
-        <div>
-          <h2 id="campaign-hub-title">🏛️ 競選總部整備室</h2>
-          <p class="subtitle" id="campaign-hub-sub" style="margin-bottom:0;">強化牌庫、招募幕僚並處理選戰突發事件，準備迎戰下一關！</p>
-        </div>
-        <div class="hub-funds-pill" id="campaign-hub-funds">💰 政治獻金：80</div>
-      </div>
-
-      <div class="hub-route-bar" id="campaign-hub-route"></div>
-
-      <div class="hub-grid">
-        <div class="hub-card">
-          <h3>🎁 戰後戰利品（3 選 1 加牌）</h3>
-          <div class="hub-reward-grid" id="campaign-hub-reward"></div>
-          <div style="margin-top:8px; text-align:right;">
-            <button type="button" class="btn-secondary" id="hub-skip-reward-btn">放棄選牌（改領 +45 獻金）</button>
-          </div>
-        </div>
-
-        <div class="hub-card">
-          <h3>⚡ 突發選戰抉擇事件</h3>
-          <div id="campaign-hub-event"></div>
-        </div>
-      </div>
-
-      <div class="hub-card" style="margin-top:12px;">
-        <h3>🤝 競選幕僚招募（被動遺物）｜已招募：<span id="hub-owned-relics-txt">無</span></h3>
-        <div class="hub-relic-grid" id="campaign-hub-relics"></div>
-      </div>
-
-      <div class="hub-card" style="margin-top:12px;">
-        <div class="hub-deck-head">
-          <h3>🃏 目前構築牌庫（共 <span id="hub-deck-count">10</span> 張）</h3>
-          <span class="hub-deck-hint">升級費用 60 獻金（降費或強化威力）｜移除費用 50 獻金（最少保留 6 張）</span>
-        </div>
-        <div class="hub-deck-grid" id="campaign-hub-deck"></div>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:10px; flex-wrap:wrap;">
-        <button type="button" class="btn-secondary" id="campaign-hub-lobby-btn">暫時存檔返回大廳</button>
-        <button type="button" class="btn-primary" id="campaign-hub-next-btn">🚀 出征下一關</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 全螢幕撕裂筆刷技能切入橫幅（《酒鬼女神的酒詭》風格大招演出） -->
-  <div id="cutin-banner" class="cutin-banner hidden" aria-hidden="true">
-    <div class="cutin-brush" id="cutin-brush">
-      <span class="cutin-badge" id="cutin-badge">CHAIN x2</span>
-      <div class="cutin-title" id="cutin-title">催眠洗腦連擊！</div>
-      <div class="cutin-detail" id="cutin-detail">全場霧氣擴散中</div>
-    </div>
-  </div>
-
-  <!-- 主遊戲視窗 -->
-  <div class="app-shell" id="app-shell">
-    <!-- 頂部精簡戰情條 -->
-    <header class="top-hud">
-      <div class="hud-left">
-        <span class="turn-badge" id="turn-badge">第 1 / 8 回合</span>
-        <span class="city-badge" id="city-badge">202X 隨機縣市</span>
-        <span class="room-badge hidden" id="room-badge" title="點擊複製房號"></span>
-        <span class="side-indicator" id="active-side-label">輪到你出牌！</span>
-      </div>
-
-      <div class="hud-center">
-        <div class="vote-numbers">
-          <span class="score-num atk" id="atk-vote-label">操弄方：0 票</span>
-          <span class="score-num abs" id="abs-vote-label">棄權：0</span>
-          <span class="score-num def" id="def-vote-label">防禦方：0 票</span>
-        </div>
-        <div class="vote-bar">
-          <div class="bar-atk" id="bar-atk" style="width: 45%;"></div>
-          <div class="bar-abs" id="bar-abs" style="width: 5%;"></div>
-          <div class="bar-def" id="bar-def" style="width: 50%;"></div>
-        </div>
-      </div>
-
-      <div class="hud-right">
-        <div class="trust-meter" id="trust-meter">
-          <div class="trust-top-row">
-            <span id="trust-pill">信任存摺：55 / 100</span>
-            <span class="trust-status-tag" id="trust-status-tag">公信正常</span>
-          </div>
-          <div class="trust-bar-bg">
-            <div class="trust-bar-fill" id="trust-bar-fill" style="width: 55%;"></div>
-            <span class="trust-mark trust-mark-30" title="低信任警戒線：30"></span>
-            <span class="trust-mark trust-mark-75" title="高信任紅利線：75"></span>
-          </div>
-        </div>
-        <div class="trust-meter polar-meter" id="polar-meter">
-          <div class="trust-top-row">
-            <span id="polar-pill">社會撕裂：25 / 100</span>
-            <span class="trust-status-tag" id="polar-status-tag">對立平穩</span>
-          </div>
-          <div class="trust-bar-bg">
-            <div class="trust-bar-fill polar-fill" id="polar-bar-fill" style="width: 25%;"></div>
-            <span class="trust-mark trust-mark-45" title="街頭吵架線：45"></span>
-            <span class="trust-mark trust-mark-75" title="大撕裂線：75"></span>
-          </div>
-        </div>
-        <button type="button" class="btn-secondary" id="bgm-toggle-btn" title="開啟／關閉台灣選舉戰歌">🎵 戰歌</button>
-        <button type="button" class="btn-secondary" id="bgm-next-btn" title="切換下一首選舉戰歌">⏭️</button>
-        <button type="button" class="btn-secondary" id="sfx-toggle-btn" title="開啟／靜音全部音效">🔊</button>
-        <button type="button" class="btn-secondary" id="rules-btn">規則</button>
-        <button type="button" class="btn-secondary" id="restart-btn">新局</button>
-      </div>
-    </header>
-
-    <div class="institutions-bar" id="institutions-bar"></div>
-    <div class="campaign-hud-bar hidden" id="campaign-hud-bar"></div>
-    <div id="event-banner" class="event-banner hidden"></div>
-
-    <!-- 第一人稱對坐牌桌舞台 -->
-    <main class="tabletop-arena">
-      <!-- 對家 2.5D 去背動態角色舞台（牌桌正對面） -->
-      <section class="opponent-stage" id="opponent-seat">
-        <!-- 左翼：對家資訊、頭像徽章、髒汙值與手牌背面 -->
-        <div class="opp-side-card opp-info-card">
-          <div class="opp-title-row">
-            <div class="opp-name-with-badge">
-              <img id="opp-badge-avatar" class="avatar-circle-badge" src="assets/cutout-shadow-1.png" alt="對家代表頭像" />
-              <strong id="opp-name">抹黑選戰候選人</strong>
-            </div>
-            <span class="opp-ap-pill" id="opp-ap-pill">AP 4/4</span>
-          </div>
-          <div class="opp-role-tag" id="opp-role-tag">選戰對手・遠端操盤中</div>
-          <div class="opp-mood-row">
-            <span class="seat-role-badge" id="opp-seat-badge">👑 現任執政</span>
-            <span class="opp-mood-badge idle" id="opp-mood-badge">👀 觀察局勢</span>
-            <span class="combo-standee hidden" id="combo-counter-card">CHAIN x1</span>
-          </div>
-          <div class="dirt-meter-mini" id="opp-dirt-meter">
-            <div class="dirt-top">
-              <span id="opp-dirt-pill">💩 對手髒汙值：0 / 100</span>
-            </div>
-            <div class="dirt-bar-bg">
-              <div class="dirt-bar-fill" id="opp-dirt-fill" style="width: 0%;"></div>
-            </div>
-          </div>
-          <div class="opp-hand-row">
-            <span class="opp-hand-label">對手手牌</span>
-            <div class="opp-hand-backs" id="opp-hand-backs"></div>
-          </div>
-        </div>
-
-        <!-- 中央：大型透明去背 2D Live 角色＋桌前筆電 -->
-        <div class="opp-actor-box" id="opp-actor-box">
-          <div class="opp-screen-glow" id="opp-screen-glow"></div>
-          <div class="opp-mood-fx" id="opp-mood-fx"></div>
-          <img id="opp-avatar" class="opp-cutout-img" src="assets/cutout-shadow-1.png" alt="對家人物" />
-          <!-- 桌面前方的立體筆電背蓋（SVG） -->
-          <svg class="opp-laptop-svg" viewBox="0 0 220 92" aria-hidden="true">
-            <defs>
-              <linearGradient id="lidGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#3a4340" />
-                <stop offset="100%" stop-color="#1b201e" />
-              </linearGradient>
-            </defs>
-            <polygon points="18,88 202,88 214,76 6,76" fill="#141817" stroke="#c8beab" stroke-width="1.5" />
-            <path d="M22 76 L34 10 Q36 5 42 5 L178 5 Q184 5 186 10 L198 76 Z" fill="url(#lidGrad)" stroke="#efe6d5" stroke-width="2" />
-            <circle cx="110" cy="40" r="7" fill="rgba(239,230,213,0.18)" stroke="rgba(239,230,213,0.45)" stroke-width="1.5" />
-          </svg>
-          <span class="opp-emote hidden" id="opp-emote">⚡</span>
-          <span class="opp-turn-tag" id="opp-turn-tag">對手敲鍵盤中…</span>
-        </div>
-
-        <!-- 右翼：對家對話氣泡 -->
-        <div class="opp-side-card opp-bubble-card">
-          <div class="opp-bubble-label">對家訊號動態</div>
-          <div class="speech-bubble opp-bubble" id="opp-speech">「螢幕後面的鍵盤敲一下，整座城市的風向就會開始轉動…」</div>
         </div>
       </section>
 
-      <!-- 深酒紅橢圓牌桌本體 -->
-      <section class="oval-table">
-        <!-- 牌桌正上緣：超直覺 1 -> 2 -> 3 💥 謠言擴散推進軌 -->
-        <div class="rumor-rail-bar">
-          <div class="rail-header">
-            <span class="rail-title">🚨 輿論擴散進度軌（1 ➔ 2 ➔ 3 💥）</span>
-            <span class="rail-subtitle">每回合自動向右推 1 格；踏入第 3 格即全面引爆！（第 6～8 回合新貼文直入第 2 格）</span>
-          </div>
-          <div class="rail-lanes">
-            <div class="rail-step step-1">
-              <div class="rail-step-head">
-                <span class="step-badge s1">第 1 格｜耳語萌芽</span>
-                <span class="step-dots">●○○</span>
-              </div>
-              <div class="rail-cards" id="track-stage-1"></div>
-            </div>
-
-            <div class="rail-arrow">➔</div>
-
-            <div class="rail-step step-2">
-              <div class="rail-step-head">
-                <span class="step-badge s2">第 2 格｜瘋傳警戒（下回引爆！）</span>
-                <span class="step-dots">●●○</span>
-              </div>
-              <div class="rail-cards" id="track-stage-2"></div>
-            </div>
-
-            <div class="rail-arrow">➔</div>
-
-            <div class="rail-step step-3" id="track-stage-3-box">
-              <div class="rail-step-head">
-                <span class="step-badge s3">第 3 格｜💥 頭版引爆區</span>
-                <span class="step-dots">●●●</span>
-              </div>
-              <div class="rail-cards" id="track-stage-3">
-                <div class="track-empty-msg">尚未有貼文推進至第 3 格引爆</div>
-              </div>
-            </div>
-          </div>
+      <!-- 2. 單人模式選單 -->
+      <section class="screen" id="screen-single-menu">
+        <div class="screen-nav-header">
+          <button type="button" class="nav-back-btn" data-back="screen-home">← 返回</button>
+          <h2>單人對戰模式</h2>
+          <span></span>
         </div>
 
-        <!-- 牌桌中段：左中城市沙盤 ＋ 右側戰情電報與回合控制 -->
-        <div class="table-main-row">
-          <div class="city-diorama-wrap">
-            <div class="city-zone-label top-zone" id="top-zone-label">▲ 對家陣營區（操弄方領地）</div>
-            <div class="city-diorama" id="city-diorama">
-              <div class="city-tint-top" id="city-tint-top"></div>
-              <div class="city-tint-bottom" id="city-tint-bottom"></div>
-              <div class="city-plaza-stage hidden" id="city-plaza-stage"></div>
-              <div class="city-npc-layer" id="city-npc-layer"></div>
-              <div class="city-fx-layer" id="city-fx-layer"></div>
-              <div class="city-chess-stage" id="city-chess-stage"></div>
+        <div class="menu-scroll-body">
+          <div class="mode-card-hero story-card">
+            <div class="mode-card-badge">🔥 推薦遊玩</div>
+            <h3>🏆 劇情模式：選戰之路（Roguelike）</h3>
+            <p>從 <strong>里長 ➔ 議員 ➔ 立委 ➔ 市長</strong> 一路打進權力核心！起手 10 張基本牌，勝場賺取參選金抽隨機卡包、買卡片鍍層、招募 4 位競選幕僚。</p>
+            <div id="campaign-resume-panel" class="resume-box hidden">
+              <div id="campaign-resume-summary" class="resume-summary"></div>
+              <div class="resume-btn-row">
+                <button type="button" class="btn-solid success" id="btn-resume-story">▶️ 繼續選戰進度</button>
+                <button type="button" class="btn-outline danger" id="btn-reset-story">🗑️ 重頭開局</button>
+              </div>
             </div>
-            <div class="city-zone-label bottom-zone" id="bottom-zone-label">▼ 我方陣營區（把棋子拉回下方即贏得選民！）</div>
+            <button type="button" class="btn-solid primary full-width" id="btn-start-story">🚀 開啟全新選戰之路</button>
           </div>
 
-          <div class="table-wing table-right-wing">
-            <div class="wing-header">
-              <div class="wing-tabs" id="wing-tabs">
-                <button type="button" class="wing-tab-btn active" id="tab-log-btn">📻 戰情電報</button>
-                <button type="button" class="wing-tab-btn hidden" id="tab-chat-btn">💬 對桌聊天 <span class="unread-badge hidden" id="chat-unread-badge">0</span></button>
+          <div class="mode-card-hero free-card">
+            <h3>⚡ 自由對局（即時單場攻防）</h3>
+            <p>自選台灣縣市、AI 智能難度與四大憲政機關歸屬，立即展開 8 回合高強度選戰！</p>
+            <div class="form-grid-2">
+              <label class="field-box">
+                <span>選擇台灣城市</span>
+                <select id="free-city-select"></select>
+              </label>
+              <label class="field-box">
+                <span>AI 對手難度</span>
+                <select id="free-diff-select">
+                  <option value="tactical" selected>策略老手 AI</option>
+                  <option value="standard">標準練習 AI</option>
+                </select>
+              </label>
+              <label class="field-box full-span">
+                <span>機關初期歸屬</span>
+                <select id="free-inst-select">
+                  <option value="random" selected>隨機抽選執政資源</option>
+                  <option value="all_neutral">全部保持中立（公平起步）</option>
+                  <option value="defender_fav">陽光方掌握立法＋地方</option>
+                  <option value="manipulator_fav">抹黑方掌握行政＋地方</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" class="btn-solid accent full-width" id="btn-start-free">⚡ 下一步：選擇參戰角色</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 角色選擇畫面 -->
+      <section class="screen" id="screen-char-select">
+        <div class="screen-nav-header">
+          <button type="button" class="nav-back-btn" id="char-back-btn">← 返回</button>
+          <h2 id="char-select-title">選擇你的候選人</h2>
+          <span></span>
+        </div>
+
+        <div class="menu-scroll-body">
+          <p class="section-hint" id="char-select-sub">挑選雙 2D Live 主角，或上傳個人照片擔任參戰頭像！</p>
+
+          <div class="char-pick-list">
+            <button type="button" class="char-pick-card selected" data-char="sunshine" id="pick-char-sunshine">
+              <div class="char-thumb-wrap sunshine">
+                <img src="assets/live2d/sunshine/idle.png" alt="林明軒" />
               </div>
-              <div class="self-badge-wrap">
-                <img id="self-badge-avatar" class="avatar-circle-badge small" src="assets/cutout-politician-1.png" alt="我方代表頭像" />
-                <span class="seat-role-badge" id="self-seat-badge">🔥 在野黨挑戰者</span>
-                <span class="wing-sub" id="self-role-tag">我方主視角</span>
+              <div class="char-pick-info">
+                <div class="char-badges">
+                  <span class="tag-pill sunshine">☀️ 陽光政見陣營</span>
+                  <span class="tag-pill neutral">清廉查核流</span>
+                </div>
+                <h3>林明軒（陽光候選人）</h3>
+                <p>專精 SIFT 來源查核、預算透明與反賄檢舉，擅長守住社會信任並累積乾淨反擊！</p>
+              </div>
+            </button>
+
+            <button type="button" class="char-pick-card" data-char="smear" id="pick-char-smear">
+              <div class="char-thumb-wrap smear">
+                <img src="assets/live2d/smear/idle.png" alt="蔣致遠" />
+              </div>
+              <div class="char-pick-info">
+                <div class="char-badges">
+                  <span class="tag-pill smear">🎭 抹黑選戰陣營</span>
+                  <span class="tag-pill neutral">話題催眠流</span>
+                </div>
+                <h3>蔣致遠（抹黑候選人）</h3>
+                <p>擅長空頭支票兩萬、懷疑霧氣散播與輿論發酵引爆，能向對手牌庫塞入負面詛咒！</p>
+              </div>
+            </button>
+
+            <div class="char-pick-card custom-photo-card" data-char="custom" id="pick-char-custom">
+              <div class="char-thumb-wrap custom" id="custom-photo-preview-box">
+                <img id="custom-photo-preview-img" src="assets/cutout-politician-1.png" alt="自訂大頭照預覽" />
+              </div>
+              <div class="char-pick-info">
+                <div class="char-badges">
+                  <span class="tag-pill gold">📷 自訂上傳大頭照</span>
+                  <span class="tag-pill neutral">絕不遮臉＋側邊情緒動態</span>
+                </div>
+                <h3>本人參戰：上傳個人大頭照</h3>
+                <div class="custom-controls">
+                  <div class="side-pill-group" id="custom-side-toggle">
+                    <button type="button" class="side-mini-btn active" data-side="defender">☀️ 陽光陣營</button>
+                    <button type="button" class="side-mini-btn" data-side="manipulator">🎭 抹黑陣營</button>
+                  </div>
+                  <label class="upload-photo-btn">
+                    📤 上傳臉部照片
+                    <input type="file" id="custom-photo-input" accept="image/*" hidden />
+                  </label>
+                </div>
               </div>
             </div>
-            <div class="dirt-meter-mini self-dirt" id="self-dirt-meter">
-              <div class="dirt-top">
-                <span id="self-dirt-pill">💩 我方髒汙值：0 / 100（&gt;=50 拖累信任、&gt;=75 選民反彈）</span>
-              </div>
-              <div class="dirt-bar-bg">
-                <div class="dirt-bar-fill" id="self-dirt-fill" style="width: 0%;"></div>
+          </div>
+
+          <button type="button" class="btn-solid primary full-width sticky-confirm-btn" id="char-confirm-btn">
+            確定出戰此角色 ▶
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. 多人模式與選角準備室 -->
+      <section class="screen" id="screen-multi-menu">
+        <div class="screen-nav-header">
+          <button type="button" class="nav-back-btn" id="multi-back-btn">← 返回</button>
+          <h2>🌐 多人連線對戰</h2>
+          <span class="net-dot-pill" id="net-status-pill">未連線</span>
+        </div>
+
+        <div class="menu-scroll-body">
+          <!-- 連線資訊卡 -->
+          <div class="multi-box">
+            <div class="multi-stats-row">
+              <span id="net-status-text">準備連線至對戰伺服器…</span>
+              <span id="lobby-stats-badge" class="tag-pill neutral">在線：0</span>
+            </div>
+            <div class="form-grid-2">
+              <label class="field-box">
+                <span>你的選戰暱稱</span>
+                <input type="text" id="multi-nickname-input" maxlength="14" placeholder="例如：台北市民小陳" />
+              </label>
+              <label class="field-box">
+                <span>偏好戰場城市</span>
+                <select id="multi-city-select"></select>
+              </label>
+            </div>
+          </div>
+
+          <!-- A. 配對大廳控制面板 -->
+          <div id="multi-lobby-controls">
+            <div class="multi-box highlight">
+              <h3>⚡ 公開網路連房</h3>
+              <p>系統自動幫你配對線上對手，配對成功後一同進入選角準備室！</p>
+              <button type="button" class="btn-solid primary full-width" id="btn-public-match">⚡ 公開網路連房配對</button>
+              <div id="queue-waiting-box" class="waiting-banner hidden">
+                <span>⏳ 正在公開配對佇列等待對手加入…</span>
+                <button type="button" class="btn-outline danger" id="btn-cancel-queue">取消配對</button>
               </div>
             </div>
-            <div class="self-speech-box" id="self-speech">「把所有線索攤在桌面上，準備接招。」</div>
-            <div class="log-list" id="log-list"></div>
-            <div class="chat-panel hidden" id="chat-panel">
-              <div class="chat-list" id="chat-list"></div>
-              <div class="quick-quips" id="quick-quips">
-                <button type="button" class="quick-quip-btn" data-quip="這波風向不簡單！">這波風向不簡單！</button>
-                <button type="button" class="quick-quip-btn" data-quip="查核來源了嗎？">查核來源了嗎？</button>
-                <button type="button" class="quick-quip-btn" data-quip="差一點就被帶走了…">差一點就被帶走了…</button>
-                <button type="button" class="quick-quip-btn" data-quip="這手出得漂亮！">這手出得漂亮！</button>
-                <button type="button" class="quick-quip-btn" data-quip="請稍等我想一下">請稍等我想一下</button>
-                <button type="button" class="quick-quip-btn" data-quip="選前最後衝刺！">選前最後衝刺！</button>
+
+            <div class="multi-box">
+              <h3>🔑 自訂房名 ／ 指定入房</h3>
+              <p>輸入易記的中文或英文房名開房，或直接輸入朋友的房名／6 碼房號加入。</p>
+              <label class="field-box">
+                <span>房間名稱或 6 碼房號</span>
+                <input type="text" id="multi-room-name-input" maxlength="24" placeholder="例如：台北激戰房 或 ABC234" />
+              </label>
+              <div class="btn-row-2">
+                <button type="button" class="btn-solid accent" id="btn-create-named-room">🏠 建立自訂房間</button>
+                <button type="button" class="btn-solid success" id="btn-join-named-room">🚪 指定進入房間</button>
               </div>
-              <div class="chat-input-row">
-                <input type="text" id="chat-input" class="chat-input" maxlength="120" placeholder="輸入訊息與對手對話…" />
-                <button type="button" class="btn-secondary" id="chat-send-btn">傳送</button>
+              <div id="room-hosting-box" class="waiting-banner hidden">
+                <div>
+                  <strong id="hosting-room-label">等待好友加入中…</strong>
+                  <small id="hosting-room-code">房號：------</small>
+                </div>
+                <button type="button" class="btn-outline danger" id="btn-leave-hosting">關閉房間</button>
               </div>
             </div>
-            <div class="wing-controls">
-              <div class="ap-display" id="ap-display">行動點數：4 / 4</div>
-              <div class="wing-btn-row">
-                <button type="button" class="btn-secondary hidden" id="cancel-select-btn">取消選牌</button>
-                <button type="button" class="btn-end-turn" id="end-turn-btn">結束本回合</button>
+          </div>
+
+          <!-- B. 進房後：雙人選角準備室 -->
+          <div id="multi-char-lobby" class="hidden">
+            <div class="multi-box highlight">
+              <div class="lobby-room-title">
+                <span class="tag-pill gold" id="lobby-room-badge">房間準備室</span>
+                <strong id="lobby-room-name-display">對戰房間</strong>
+              </div>
+              <p class="section-hint">雙方可指定 ☀️ 林明軒、🎭 蔣致遠 或 🎲 隨機分配。若兩人選同角且皆按下準備，系統將自動 50/50 隨機分派陣營！</p>
+
+              <div class="lobby-seats-grid">
+                <div class="lobby-seat-card self">
+                  <span class="seat-owner">我方</span>
+                  <strong id="lobby-self-nick">我</strong>
+                  <div class="seat-pick-tag" id="lobby-self-pick">未選擇</div>
+                  <div class="seat-ready-pill" id="lobby-self-ready">尚未準備</div>
+                </div>
+                <div class="lobby-seat-card opp">
+                  <span class="seat-owner">對手</span>
+                  <strong id="lobby-opp-nick">對手</strong>
+                  <div class="seat-pick-tag" id="lobby-opp-pick">挑選中</div>
+                  <div class="seat-ready-pill" id="lobby-opp-ready">等待準備</div>
+                </div>
+              </div>
+
+              <div class="lobby-choice-row" id="lobby-char-choices">
+                <button type="button" class="lobby-char-btn" data-choice="sunshine">☀️ 林明軒</button>
+                <button type="button" class="lobby-char-btn" data-choice="smear">🎭 蔣致遠</button>
+                <button type="button" class="lobby-char-btn selected" data-choice="random">🎲 隨機分配</button>
+              </div>
+
+              <div class="btn-row-2">
+                <button type="button" class="btn-solid success" id="btn-lobby-ready">✅ 鎖定並準備開戰</button>
+                <button type="button" class="btn-outline danger" id="btn-lobby-leave">🚪 離開房間</button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 我方底部第一人稱扇形手牌 -->
-      <section class="fan-hand-dock">
-        <div class="hand-dock-header">
-          <span class="hand-dock-title" id="hand-owner-title">我方戰術手牌（滑鼠滑過卡片發亮拉起，點選後選擇目標）</span>
-          <div id="action-hint-bar" class="action-hint-bar hidden"></div>
+      <!-- 5. 劇情模式互動教學（4 頁可跳過） -->
+      <section class="screen" id="screen-tutorial">
+        <div class="screen-nav-header">
+          <span class="tut-step-pill" id="tut-step-pill">教學 1 / 4</span>
+          <h2>政治顛峰教學</h2>
+          <button type="button" class="nav-skip-btn" id="tut-skip-btn">跳過教學 ⏭</button>
         </div>
-        <div class="fan-hand" id="hand-grid"></div>
+
+        <div class="tut-stage">
+          <div class="tut-debate-pair">
+            <div class="tut-avatar-box left">
+              <img src="assets/live2d/sunshine/glasses.png" alt="林明軒" />
+              <span>林明軒</span>
+            </div>
+            <div class="tut-avatar-box right">
+              <img src="assets/live2d/smear/ok.png" alt="蔣致遠" />
+              <span>蔣致遠</span>
+            </div>
+          </div>
+
+          <div class="tut-card">
+            <h3 id="tut-title"></h3>
+            <p id="tut-body"></p>
+            <div class="tut-highlight-box" id="tut-highlight"></div>
+          </div>
+
+          <div class="tut-dots" id="tut-dots"></div>
+
+          <div class="tut-btn-row">
+            <button type="button" class="btn-outline" id="tut-prev-btn">◀ 上一頁</button>
+            <button type="button" class="btn-solid primary" id="tut-next-btn">下一頁 ▶</button>
+          </div>
+        </div>
       </section>
-    </main>
+
+      <!-- 6. 命盤與動態身份卡組揭曉畫面 -->
+      <section class="screen" id="screen-profile-reveal">
+        <div class="screen-nav-header">
+          <span></span>
+          <h2>🎭 本局政黨與身世命盤</h2>
+          <span></span>
+        </div>
+
+        <div class="menu-scroll-body">
+          <div class="reveal-header-banner" id="reveal-stage-banner">第一戰・里長初試啼聲</div>
+
+          <div class="profile-compare-stack">
+            <div class="profile-sheet self" id="reveal-self-card"></div>
+            <div class="profile-sheet opp" id="reveal-opp-card"></div>
+          </div>
+
+          <div class="dynamic-unlock-box">
+            <h3>🃏 依雙方身世自動注入牌組的特殊卡片</h3>
+            <div id="reveal-dynamic-list" class="dynamic-card-chips"></div>
+          </div>
+
+          <button type="button" class="btn-solid primary full-width sticky-confirm-btn" id="btn-reveal-enter-battle">
+            🔥 踏上政見擂台，立即開戰！
+          </button>
+        </div>
+      </section>
+
+      <!-- 7. 核心戰鬥畫面（9:16 單手直式） -->
+      <section class="screen battle-screen" id="screen-battle">
+        <!-- 頂部戰鬥資訊列 -->
+        <header class="battle-hud">
+          <div class="hud-top-row">
+            <div class="hud-meta-left">
+              <span class="hud-turn-badge" id="hud-turn">第 1/8 回合</span>
+              <span class="hud-city-badge" id="hud-city">台北市・市長選戰</span>
+            </div>
+            <div class="hud-quick-btns">
+              <span class="hype-pill" id="hud-hype" title="本回合熱搜聲量倍率">🔥 x1.0</span>
+              <button type="button" class="hud-icon-btn" id="btn-open-intel" title="機關／命盤／電報紀錄">📋</button>
+              <button type="button" class="hud-icon-btn" id="btn-battle-home" title="回首頁">🏠</button>
+            </div>
+          </div>
+
+          <!-- 選票拉鋸條 + 信任／撕裂 -->
+          <div class="vote-bar-row">
+            <span class="vote-num smear" id="hud-atk-votes">0 票</span>
+            <div class="vote-progress-track">
+              <div class="vote-fill smear" id="vote-fill-atk" style="width: 45%"></div>
+              <div class="vote-fill neutral" id="vote-fill-neu" style="width: 10%"></div>
+              <div class="vote-fill sunshine" id="vote-fill-def" style="width: 45%"></div>
+            </div>
+            <span class="vote-num sunshine" id="hud-def-votes">0 票</span>
+          </div>
+
+          <div class="hud-meters-row">
+            <span class="meter-chip" id="hud-trust">🛡️ 信任 55</span>
+            <span class="meter-chip" id="hud-polar">⚡ 撕裂 25</span>
+            <span class="meter-chip" id="hud-undecided">❔ 中立 10 票</span>
+            <span class="meter-chip turn-owner" id="hud-active-side">我方行動中</span>
+          </div>
+        </header>
+
+        <!-- 對手動態舞台 + 意圖預告 -->
+        <div class="opponent-stage" id="opponent-stage">
+          <div class="opp-avatar-slot" id="opp-avatar-slot">
+            <img id="opp-live-img" class="opp-live-img" src="assets/live2d/smear/idle.png" alt="對手" />
+            <div class="side-mood-floater hidden" id="opp-side-mood">😤</div>
+          </div>
+
+          <div class="opp-info-col">
+            <div class="opp-identity-row">
+              <strong id="opp-name">蔣致遠</strong>
+              <span class="party-badge blue" id="opp-party-badge">💙 藍黨</span>
+              <span class="office-badge" id="opp-office-badge">現任強敵</span>
+            </div>
+            <div class="dirt-mini-bar">
+              <span id="opp-dirt-text">💩 髒汙 0</span>
+              <div class="dirt-track"><div class="dirt-fill" id="opp-dirt-fill" style="width:0%"></div></div>
+            </div>
+            <div class="intent-bubble" id="opp-intent-bubble">
+              <span class="intent-icon" id="opp-intent-icon">🎯</span>
+              <div class="intent-copy">
+                <strong id="opp-intent-label">觀察對手意圖中…</strong>
+                <small id="opp-intent-detail">準備讀取對手下步動向</small>
+              </div>
+            </div>
+            <div class="opp-speech-mini" id="opp-speech-bubble">「民意可是很現實的，準備接招吧！」</div>
+          </div>
+        </div>
+
+        <!-- 4 格幕僚遺物條 + 永久能力列 -->
+        <div class="relic-power-strip">
+          <div class="relic-slots-4" id="battle-relic-bar"></div>
+          <div class="active-powers-bar hidden" id="battle-powers-bar"></div>
+        </div>
+
+        <!-- 突發事件橫幅 -->
+        <div class="news-banner-mini hidden" id="news-banner-mini"></div>
+
+        <!-- 1-2-3 輿論發酵軌 -->
+        <div class="ferment-rail-compact" id="ferment-rail">
+          <div class="rail-header-mini">
+            <span>📡 輿論發酵軸（推進至第 3 格即引爆）</span>
+            <span class="rail-count-tag" id="rail-total-count">0 則貼文</span>
+          </div>
+          <div class="rail-stages-row">
+            <div class="rail-col" data-stage="1">
+              <div class="rail-col-head">第 1 格</div>
+              <div class="rail-col-items" id="rail-stage-1"></div>
+            </div>
+            <div class="rail-col" data-stage="2">
+              <div class="rail-col-head">第 2 格 ⚠️</div>
+              <div class="rail-col-items" id="rail-stage-2"></div>
+            </div>
+            <div class="rail-col" data-stage="3">
+              <div class="rail-col-head">第 3 格 💥</div>
+              <div class="rail-col-items" id="rail-stage-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 微縮城市動態 + 5 大選民群體觸控區 -->
+        <div class="city-voters-stage">
+          <div class="city-backdrop-diorama" id="city-diorama">
+            <div class="city-plaza-stage hidden" id="city-plaza-stage"></div>
+            <div class="city-npc-layer" id="city-npc-layer"></div>
+            <div class="city-fx-layer" id="city-fx-layer"></div>
+            <div class="city-chess-stage hidden" id="city-chess-stage"></div>
+          </div>
+          <div class="voters-grid-5" id="voters-grid"></div>
+        </div>
+
+        <!-- 我方底部狀態 + 橫向滑動手牌 + 結束回合 -->
+        <footer class="player-cockpit">
+          <div class="cockpit-top-row">
+            <div class="self-mini-profile">
+              <img id="self-live-badge" class="self-mini-avatar" src="assets/live2d/sunshine/idle.png" alt="我方角色" />
+              <div>
+                <div class="self-tags-line">
+                  <span class="party-badge green" id="self-party-badge">💚 綠黨</span>
+                  <span class="office-badge" id="self-office-badge">挑戰者</span>
+                </div>
+                <div class="self-dirt-line">
+                  <span id="self-dirt-text">💩 髒汙 0</span>
+                  <div class="dirt-track"><div class="dirt-fill" id="self-dirt-fill" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cockpit-action-cluster">
+              <div class="ap-orb" id="ap-display">AP 4/4</div>
+              <button type="button" class="btn-outline small hidden" id="cancel-select-btn">取消</button>
+              <button type="button" class="btn-end-turn-mobile" id="end-turn-btn">結束回合</button>
+            </div>
+          </div>
+
+          <div class="targeting-banner hidden" id="action-hint-bar"></div>
+          <div class="hand-scroll-row" id="hand-grid"></div>
+        </footer>
+
+        <!-- 滑出式戰情抽屜（機關 + 雙方完整命盤 + 電報日誌 + 聊天室） -->
+        <div class="intel-drawer-backdrop hidden" id="intel-drawer-backdrop">
+          <div class="intel-drawer">
+            <div class="drawer-head">
+              <h3>📋 戰情情報與機關歸屬</h3>
+              <button type="button" class="nav-back-btn" id="btn-close-intel">關閉 ✕</button>
+            </div>
+            <div class="drawer-tabs">
+              <button type="button" class="drawer-tab active" data-dtab="status">🏛️ 機關＆身世</button>
+              <button type="button" class="drawer-tab" data-dtab="logs">📻 戰情電報</button>
+              <button type="button" class="drawer-tab hidden" id="drawer-tab-chat-btn" data-dtab="chat">💬 聊天 <span class="unread-badge hidden" id="chat-unread-badge">0</span></button>
+            </div>
+            <div class="drawer-body">
+              <div class="drawer-pane active" id="dtab-status">
+                <h4>🏛️ 四大憲政機關控制權</h4>
+                <div class="inst-grid-4" id="drawer-inst-grid"></div>
+                <h4 style="margin-top:12px;">🧬 雙方政黨・家庭・學歷・人脈</h4>
+                <div id="drawer-profiles-detail" class="drawer-profiles-list"></div>
+              </div>
+              <div class="drawer-pane" id="dtab-logs">
+                <div class="log-list-mobile" id="log-list"></div>
+              </div>
+              <div class="drawer-pane" id="dtab-chat">
+                <div class="chat-list-mobile" id="chat-list"></div>
+                <div class="quick-quips-mobile" id="quick-quips">
+                  <button type="button" class="quick-quip-btn" data-quip="這波風向不簡單！">風向不簡單</button>
+                  <button type="button" class="quick-quip-btn" data-quip="查核來源了嗎？">查核了嗎？</button>
+                  <button type="button" class="quick-quip-btn" data-quip="這手出得漂亮！">好牌！</button>
+                  <button type="button" class="quick-quip-btn" data-quip="選前最後衝刺！">最後衝刺！</button>
+                </div>
+                <div class="chat-send-row">
+                  <input type="text" id="chat-input" maxlength="120" placeholder="傳訊息給對手…" />
+                  <button type="button" class="btn-solid primary" id="chat-send-btn">傳送</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8A. 戰役休整商店彈窗（#campaign-hub-modal） -->
+      <div class="modal-overlay hidden" id="campaign-hub-modal">
+        <div class="modal-sheet">
+          <div class="sheet-head">
+            <h2>🏆 選戰休整＆參選金商店</h2>
+            <span class="funds-pill" id="hub-funds-pill">💰 參選金：0</span>
+          </div>
+          <div class="stage-ladder" id="hub-stage-ladder"></div>
+
+          <div class="hub-scroll-body">
+            <!-- 戰利品 3 選 1 -->
+            <div class="hub-section" id="hub-reward-section">
+              <h3>🎁 勝場戰利品（免費 3 選 1）</h3>
+              <div class="hub-card-grid" id="hub-reward-grid"></div>
+              <button type="button" class="btn-outline small full-width" id="hub-skip-reward-btn">放棄選牌，改領 +45 參選金</button>
+            </div>
+
+            <!-- 隨機卡包 + 卡牌管理 -->
+            <div class="hub-section">
+              <h3>🎲 參選金抽隨機卡包（65 金）＆牌組強化</h3>
+              <div class="hub-action-row">
+                <button type="button" class="btn-solid accent" id="hub-buy-pack-btn">🎲 抽隨機卡包 (65金)</button>
+                <span class="tag-pill neutral" id="hub-deck-count">牌庫：10 張</span>
+              </div>
+              <div class="hub-card-grid hidden" id="hub-pack-grid"></div>
+
+              <div class="hub-deck-tools">
+                <div class="deck-tool-tabs" id="hub-deck-tool-tabs">
+                  <button type="button" class="tool-tab active" data-tool="coat">✨ 貼鍍層 (75金)</button>
+                  <button type="button" class="tool-tab" data-tool="upgrade">⬆️ 升級 (60金)</button>
+                  <button type="button" class="tool-tab" data-tool="remove">🗑️ 刪牌 (50金)</button>
+                </div>
+                <div class="coat-picker-row" id="hub-coat-picker">
+                  <button type="button" class="coat-btn selected" data-coat="hot">🔥 熱搜 (+0.5x倍率)</button>
+                  <button type="button" class="coat-btn" data-coat="gold">💎 黃金 (留手+15金)</button>
+                  <button type="button" class="coat-btn" data-coat="glass">⚡ 玻璃 (+1立場&消耗)</button>
+                </div>
+                <div class="hub-deck-list" id="hub-deck-list"></div>
+              </div>
+            </div>
+
+            <!-- 4 格幕僚遺物 -->
+            <div class="hub-section">
+              <h3>💼 招募競選幕僚（最多 4 位）</h3>
+              <div class="hub-relic-grid" id="hub-relic-grid"></div>
+            </div>
+
+            <!-- 隨機政治事件 -->
+            <div class="hub-section" id="hub-event-section">
+              <h3 id="hub-event-title">📰 選間政治突發事件</h3>
+              <p id="hub-event-desc"></p>
+              <div class="hub-event-choices" id="hub-event-choices"></div>
+            </div>
+          </div>
+
+          <div class="sheet-footer">
+            <button type="button" class="btn-solid primary full-width" id="hub-next-stage-btn">🚀 前往下一關選戰 ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8B. 結算彈窗 -->
+      <div class="modal-overlay hidden" id="result-modal">
+        <div class="modal-sheet compact">
+          <div class="result-hero" id="result-hero-box">
+            <img id="result-char-img" src="assets/live2d/sunshine/idle.png" alt="結算候選人" />
+            <h2 id="result-title">開票勝利！</h2>
+            <p id="result-subtitle"></p>
+          </div>
+          <div class="result-stats-grid" id="result-stats-grid"></div>
+          <div class="result-actions" id="result-actions"></div>
+        </div>
+      </div>
+
+      <!-- 8C. 規則彈窗 -->
+      <div class="modal-overlay hidden" id="rules-modal">
+        <div class="modal-sheet">
+          <div class="sheet-head">
+            <h2>📘 心智拉鋸：手機版快速規則</h2>
+            <button type="button" class="nav-back-btn" id="rules-close-btn">關閉 ✕</button>
+          </div>
+          <div class="hub-scroll-body rules-copy">
+            <h4>🎯 勝利條件</h4>
+            <p>共 8 回合爭奪台灣各族群選民立場（-5 至 +5），結束時總得票較高者當選！</p>
+            <h4>🔥 聲量倍率（Balatro 連動）</h4>
+            <p>同回合連續出牌會推升 <strong>🔥 x1.0 ➔ x3.0 聲量倍率</strong>；達 <strong>x2.0</strong> 以上時，立場攻擊額外追加 ±1 立場！</p>
+            <h4>☠️ 詛咒卡 vs ⚡ 永久能力卡</h4>
+            <p>負面詛咒卡留在手中會於回合結束扣 <strong>-3 信任＆+5 髒汙</strong>，花 1 AP 打出即可銷毀排毒；⚡ 永久能力卡啟動後整局每回合自動觸發。</p>
+            <h4>🧬 藍綠政黨＆家庭／學歷／人脈</h4>
+            <p>每局隨機分派黨派與背景：<strong>政治／富豪／角頭／普通人</strong> 各具專用資源；若雙方恰好擁有相同背景或互相針對的背景，將解鎖高爆發互剋與同背景衝突卡！</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast 輕提示 -->
+      <div class="mobile-toast hidden" id="mobile-toast"></div>
+    </div>
   </div>
 
   <script src="data/cards.js" defer></script>
@@ -635,6 +640,7 @@
   <script src="audio/sfx.js" defer></script>
   <script src="sim/citySim.js" defer></script>
   <script src="avatar/starMaker.js" defer></script>
+  <script src="avatar/live2dRig.js" defer></script>
   <script src="net/onlineClient.js" defer></script>
   <script src="app.js" defer></script>
 </body>

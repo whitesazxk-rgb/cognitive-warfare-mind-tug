@@ -40,6 +40,15 @@ function normalizeSidePref(pref) {
   return 'random';
 }
 
+function normalizeCharChoice(choice) {
+  if (choice === 'sunshine' || choice === 'smear') return choice;
+  return 'random';
+}
+
+function normalizeRoomKey(raw) {
+  return sanitizeText(raw, 24).toUpperCase();
+}
+
 function normalizeInstitutions(raw) {
   if (!raw || raw === 'random' || raw.mode === 'random') return 'random';
   const out = {};
@@ -67,16 +76,25 @@ function createRoomManager() {
   const clients = new Map(); // clientId -> client
   const tokens = new Map(); // token -> { clientId, roomCode, side, nickname }
   const rooms = new Map(); // code -> room
+  const roomsByName = new Map(); // normalized roomName -> code
   const matchQueue = []; // [{ clientId, sidePref, cityId, enqueuedAt }]
   let nextClientSeq = 1;
   let nextChatSeq = 1;
 
+  function removeRoomIndex(room) {
+    if (!room) return;
+    if (room.roomNameKey && roomsByName.get(room.roomNameKey) === room.code) {
+      roomsByName.delete(room.roomNameKey);
+    }
+    rooms.delete(room.code);
+  }
+
   const cleanupTimer = setInterval(() => {
     const now = Date.now();
-    for (const [code, room] of rooms.entries()) {
+    for (const room of Array.from(rooms.values())) {
       const inactiveTooLong = now - room.updatedAt > IDLE_ROOM_TTL_MS;
-      if (room.status === 'waiting' && inactiveTooLong) {
-        rooms.delete(code);
+      if ((room.status === 'waiting' || room.status === 'selecting') && inactiveTooLong) {
+        cleanupRoom(room);
       } else if (room.status === 'finished' && inactiveTooLong) {
         cleanupRoom(room);
       }
@@ -91,7 +109,7 @@ function createRoomManager() {
     let waitingRooms = 0;
     for (const r of rooms.values()) {
       if (r.status === 'playing') activeMatches++;
-      else if (r.status === 'waiting') waitingRooms++;
+      else if (r.status === 'waiting' || r.status === 'selecting') waitingRooms++;
     }
     return {
       onlineUsers: clients.size,
@@ -146,7 +164,19 @@ function createRoomManager() {
         }
       }
     });
-    rooms.delete(room.code);
+    if (room.lobby) {
+      ['a', 'b'].forEach((k) => {
+        const seat = room.lobby[k];
+        if (seat) {
+          const c = clients.get(seat.clientId);
+          if (c && c.roomCode === room.code) {
+            c.roomCode = null;
+            c.side = null;
+          }
+        }
+      });
+    }
+    removeRoomIndex(room);
   }
 
   function sendToSeat(room, side, payload) {
@@ -165,7 +195,11 @@ function createRoomManager() {
     return {
       type: 'match_started',
       roomCode: room.code,
+      roomName: room.roomName || '',
       mySide: side,
+      myChar: side === 'defender' ? 'sunshine' : 'smear',
+      oppChar: side === 'defender' ? 'smear' : 'sunshine',
+      tieBroken: !!room.tieBroken,
       myNickname: selfSeat ? selfSeat.nickname : '',
       oppNickname: oppSeat ? oppSeat.nickname : '線上對手',
       myAvatar: selfSeat ? selfSeat.avatar || null : null,
@@ -176,9 +210,98 @@ function createRoomManager() {
     };
   }
 
-  function startRoomMatch(room, manipClient, defClient) {
+  function broadcastRoomLobbyState(room) {
+    if (!room || !room.lobby) return;
+    const seatA = room.lobby.a;
+    const seatB = room.lobby.b;
+    const pairs = [
+      { self: seatA, opp: seatB },
+      { self: seatB, opp: seatA }
+    ];
+    pairs.forEach(({ self, opp }) => {
+      if (!self) return;
+      const client = clients.get(self.clientId);
+      if (!client || client.ws.closed) return;
+      client.ws.sendJson({
+        type: 'room_lobby_state',
+        code: room.code,
+        roomName: room.roomName || '',
+        isPublicMatch: !!room.isPublicMatch,
+        status: room.status,
+        self: {
+          nickname: self.nickname,
+          avatar: self.avatar || null,
+          charChoice: self.charChoice,
+          ready: !!self.ready
+        },
+        opp: opp
+          ? {
+              nickname: opp.nickname,
+              avatar: opp.avatar || null,
+              charChoice: opp.charChoice,
+              ready: !!opp.ready
+            }
+          : null
+      });
+    });
+  }
+
+  function enterRoomLobby(room, hostClient, guestClient) {
+    room.status = 'selecting';
+    room.waitingHost = null;
+    room.updatedAt = Date.now();
+    room.lobby = {
+      a: {
+        clientId: hostClient.id,
+        nickname: hostClient.nickname,
+        avatar: hostClient.avatar || null,
+        charChoice: normalizeCharChoice(room.hostCharChoice || 'random'),
+        ready: false
+      },
+      b: {
+        clientId: guestClient.id,
+        nickname: guestClient.nickname,
+        avatar: guestClient.avatar || null,
+        charChoice: normalizeCharChoice(guestClient._pendingCharChoice || 'random'),
+        ready: false
+      }
+    };
+    hostClient.roomCode = room.code;
+    guestClient.roomCode = room.code;
+    broadcastRoomLobbyState(room);
+    broadcastLobbyStats();
+  }
+
+  function resolveLobbyChars(choiceA, choiceB) {
+    if (choiceA === 'sunshine' && choiceB === 'smear') {
+      return { aSide: 'defender', bSide: 'manipulator', tieBroken: false };
+    }
+    if (choiceA === 'smear' && choiceB === 'sunshine') {
+      return { aSide: 'manipulator', bSide: 'defender', tieBroken: false };
+    }
+    if (choiceA === 'sunshine' && choiceB === 'random') {
+      return { aSide: 'defender', bSide: 'manipulator', tieBroken: false };
+    }
+    if (choiceA === 'smear' && choiceB === 'random') {
+      return { aSide: 'manipulator', bSide: 'defender', tieBroken: false };
+    }
+    if (choiceB === 'sunshine' && choiceA === 'random') {
+      return { aSide: 'manipulator', bSide: 'defender', tieBroken: false };
+    }
+    if (choiceB === 'smear' && choiceA === 'random') {
+      return { aSide: 'defender', bSide: 'manipulator', tieBroken: false };
+    }
+    const tieBroken = choiceA !== 'random' || choiceB !== 'random';
+    return crypto.randomInt(0, 2) === 0
+      ? { aSide: 'defender', bSide: 'manipulator', tieBroken }
+      : { aSide: 'manipulator', bSide: 'defender', tieBroken };
+  }
+
+  function startRoomMatch(room, manipClient, defClient, opts) {
     room.status = 'playing';
     room.waitingHost = null;
+    room.lobby = null;
+    room.tieBroken = !!(opts && opts.tieBroken);
     room.updatedAt = Date.now();
     room.engine = new GameEngine({
       cityId: room.cityId,
@@ -283,7 +406,22 @@ function createRoomManager() {
     }
 
     if (room.status === 'waiting' && room.waitingHost && room.waitingHost.clientId === client.id) {
-      rooms.delete(room.code);
+      removeRoomIndex(room);
+      broadcastLobbyStats();
+      return;
+    }
+
+    if (room.status === 'selecting' && room.lobby) {
+      const otherKey = room.lobby.a && room.lobby.a.clientId === client.id ? 'b' : 'a';
+      const otherSeat = room.lobby[otherKey];
+      const otherClient = otherSeat ? clients.get(otherSeat.clientId) : null;
+      if (notifyOpponent && otherClient && !otherClient.ws.closed) {
+        otherClient.ws.sendJson({
+          type: 'opponent_left',
+          reason: '對手已離開選角準備室，對戰取消。'
+        });
+      }
+      cleanupRoom(room);
       broadcastLobbyStats();
       return;
     }
@@ -401,12 +539,28 @@ function createRoomManager() {
     handleClientLeave(client, true);
 
     const code = generateRoomCode(rooms);
+    const roomName = sanitizeText(msg.roomName, 24);
+    const roomNameKey = roomName ? normalizeRoomKey(roomName) : '';
+    if (roomNameKey && (roomsByName.has(roomNameKey) || rooms.has(roomNameKey))) {
+      client.ws.sendJson({
+        type: 'action_error',
+        message: `房名「${roomName}」已被使用，請換一個房名或改點「加入指定房間」！`
+      });
+      return;
+    }
+
     const hostSidePref = normalizeSidePref(msg.hostSidePref);
     const cityId = normalizeCityId(msg.cityId);
     const institutionsConfig = normalizeInstitutions(msg.institutions);
+    const useLobby = !!msg.useLobby;
+    const hostCharChoice = normalizeCharChoice(msg.charChoice);
 
     const room = {
       code,
+      roomName,
+      roomNameKey,
+      useLobby,
+      hostCharChoice,
       status: 'waiting',
       isPublicMatch: false,
       hostSidePref,
@@ -418,6 +572,7 @@ function createRoomManager() {
         clientId: client.id,
         nickname: client.nickname
       },
+      lobby: null,
       players: { manipulator: null, defender: null },
       personas: { manipulator: 0, defender: 0 },
       engine: null,
@@ -425,11 +580,16 @@ function createRoomManager() {
     };
 
     rooms.set(code, room);
+    if (roomNameKey) {
+      roomsByName.set(roomNameKey, code);
+    }
     client.roomCode = code;
 
     client.ws.sendJson({
       type: 'room_created',
       code,
+      roomName,
+      useLobby,
       hostSidePref,
       cityId,
       institutions: institutionsConfig,
@@ -444,29 +604,31 @@ function createRoomManager() {
     const av = sanitizeAvatar(msg.avatar);
     if (av) client.avatar = av;
 
-    const code = sanitizeText(msg.code, 12).toUpperCase();
-    if (!code) {
-      client.ws.sendJson({ type: 'action_error', message: '請輸入 6 碼房號。' });
+    const rawLookup = sanitizeText(msg.roomName != null && msg.roomName !== '' ? msg.roomName : msg.code, 24);
+    if (!rawLookup) {
+      client.ws.sendJson({ type: 'action_error', message: '請輸入房名或 6 碼房號。' });
       return;
     }
 
-    const room = rooms.get(code);
+    const lookupKey = normalizeRoomKey(rawLookup);
+    const resolvedCode = rooms.has(lookupKey) ? lookupKey : roomsByName.get(lookupKey) || '';
+    const room = resolvedCode ? rooms.get(resolvedCode) : null;
     if (!room) {
-      client.ws.sendJson({ type: 'action_error', message: `找不到房號「${code}」，請確認是否輸入正確或房主已離開。` });
+      client.ws.sendJson({ type: 'action_error', message: `找不到房間「${rawLookup}」，請確認房名或房號是否正確。` });
       return;
     }
     if (room.status !== 'waiting' || !room.waitingHost) {
-      client.ws.sendJson({ type: 'action_error', message: `房號「${code}」已經開戰或已滿員。` });
+      client.ws.sendJson({ type: 'action_error', message: `房間「${room.roomName || room.code}」已經開戰或已滿員。` });
       return;
     }
     if (room.waitingHost.clientId === client.id) {
-      client.ws.sendJson({ type: 'action_error', message: '不能加入自己建立的房間，請把房號傳給好友加入。' });
+      client.ws.sendJson({ type: 'action_error', message: '不能加入自己建立的房間，請把房名或房號傳給好友加入。' });
       return;
     }
 
     const hostClient = clients.get(room.waitingHost.clientId);
     if (!hostClient || hostClient.ws.closed) {
-      rooms.delete(code);
+      removeRoomIndex(room);
       client.ws.sendJson({ type: 'action_error', message: '房主已離線，房間已自動關閉。' });
       broadcastLobbyStats();
       return;
@@ -475,11 +637,68 @@ function createRoomManager() {
     // 清理加入者原本可能存在的等待房或配對佇列
     handleClientLeave(client, true);
 
+    if (room.useLobby) {
+      client._pendingCharChoice = normalizeCharChoice(msg.charChoice);
+      enterRoomLobby(room, hostClient, client);
+      return;
+    }
+
     const { aSide } = resolveSides(room.hostSidePref, 'random');
     const manipClient = aSide === 'manipulator' ? hostClient : client;
     const defClient = aSide === 'defender' ? hostClient : client;
 
     startRoomMatch(room, manipClient, defClient);
+  }
+
+  function handleSelectChar(client, msg) {
+    const room = client.roomCode ? rooms.get(client.roomCode) : null;
+    if (!room || room.status !== 'selecting' || !room.lobby) {
+      client.ws.sendJson({ type: 'action_error', message: '目前不在選角準備室中。' });
+      return;
+    }
+    const key = room.lobby.a && room.lobby.a.clientId === client.id
+      ? 'a'
+      : room.lobby.b && room.lobby.b.clientId === client.id
+      ? 'b'
+      : null;
+    if (!key) {
+      client.ws.sendJson({ type: 'action_error', message: '找不到你的準備室座位。' });
+      return;
+    }
+    const seat = room.lobby[key];
+    if (msg.charChoice !== undefined) {
+      seat.charChoice = normalizeCharChoice(msg.charChoice);
+    }
+    if (msg.ready !== undefined) {
+      seat.ready = Boolean(msg.ready);
+    }
+    const av = sanitizeAvatar(msg.avatar);
+    if (av) {
+      client.avatar = av;
+      seat.avatar = av;
+    }
+    room.updatedAt = Date.now();
+    broadcastRoomLobbyState(room);
+
+    const seatA = room.lobby.a;
+    const seatB = room.lobby.b;
+    if (seatA && seatB && seatA.ready && seatB.ready) {
+      const clientA = clients.get(seatA.clientId);
+      const clientB = clients.get(seatB.clientId);
+      if (!clientA || clientA.ws.closed || !clientB || clientB.ws.closed) {
+        sendToSeat(room, key === 'a' ? 'b' : 'a', {
+          type: 'opponent_left',
+          reason: '對手已離線，無法開戰。'
+        });
+        cleanupRoom(room);
+        broadcastLobbyStats();
+        return;
+      }
+      const { aSide, tieBroken } = resolveLobbyChars(seatA.charChoice, seatB.charChoice);
+      const manipClient = aSide === 'manipulator' ? clientA : clientB;
+      const defClient = aSide === 'defender' ? clientA : clientB;
+      startRoomMatch(room, manipClient, defClient, { tieBroken });
+    }
   }
 
   function handleQuickMatch(client, msg) {
@@ -502,6 +721,8 @@ function createRoomManager() {
     const mySidePref = normalizeSidePref(msg.sidePref);
     const myCityId = normalizeCityId(msg.cityId);
     const myInstitutions = normalizeInstitutions(msg.institutions);
+    const myUseLobby = !!msg.useLobby;
+    const myCharChoice = normalizeCharChoice(msg.charChoice);
 
     // 清除佇列中的斷線失效項
     for (let i = matchQueue.length - 1; i >= 0; i--) {
@@ -513,22 +734,29 @@ function createRoomManager() {
     }
 
     if (matchQueue.length > 0) {
-      // 優先尋找陣營互補的對手
+      // 優先尋找同協議 (useLobby) 且陣營互補的對手
       let matchIdx = matchQueue.findIndex((q) => {
+        if (Boolean(q.useLobby) !== myUseLobby) return false;
         if (mySidePref === 'random' || q.sidePref === 'random') return true;
         return q.sidePref !== mySidePref;
       });
+      if (matchIdx === -1) {
+        matchIdx = matchQueue.findIndex((q) => Boolean(q.useLobby) === myUseLobby);
+      }
       if (matchIdx === -1) matchIdx = 0;
 
       const oppEntry = matchQueue.splice(matchIdx, 1)[0];
       const oppClient = clients.get(oppEntry.clientId);
       if (oppClient && !oppClient.ws.closed) {
         const code = generateRoomCode(rooms);
-        const { aSide } = resolveSides(oppEntry.sidePref, mySidePref);
         const chosenCity = oppEntry.cityId !== 'random' ? oppEntry.cityId : myCityId;
 
         const room = {
           code,
+          roomName: '',
+          roomNameKey: '',
+          useLobby: !!(oppEntry.useLobby && myUseLobby),
+          hostCharChoice: oppEntry.charChoice || 'random',
           status: 'waiting',
           isPublicMatch: true,
           hostSidePref: 'random',
@@ -537,6 +765,7 @@ function createRoomManager() {
           createdAt: Date.now(),
           updatedAt: Date.now(),
           waitingHost: null,
+          lobby: null,
           players: { manipulator: null, defender: null },
           personas: { manipulator: 0, defender: 0 },
           engine: null,
@@ -544,6 +773,13 @@ function createRoomManager() {
         };
         rooms.set(code, room);
 
+        if (room.useLobby) {
+          client._pendingCharChoice = myCharChoice;
+          enterRoomLobby(room, oppClient, client);
+          return;
+        }
+
+        const { aSide } = resolveSides(oppEntry.sidePref, mySidePref);
         const manipClient = aSide === 'manipulator' ? oppClient : client;
         const defClient = aSide === 'defender' ? oppClient : client;
         startRoomMatch(room, manipClient, defClient);
@@ -556,6 +792,8 @@ function createRoomManager() {
       sidePref: mySidePref,
       cityId: myCityId,
       institutions: myInstitutions,
+      useLobby: myUseLobby,
+      charChoice: myCharChoice,
       enqueuedAt: Date.now()
     });
 
@@ -786,6 +1024,9 @@ function createRoomManager() {
       case 'join_room':
         handleJoinRoom(client, msg);
         break;
+      case 'select_char':
+        handleSelectChar(client, msg);
+        break;
       case 'quick_match':
         handleQuickMatch(client, msg);
         break;
@@ -828,7 +1069,22 @@ function createRoomManager() {
     }
 
     if (room.status === 'waiting' && room.waitingHost && room.waitingHost.clientId === client.id) {
-      rooms.delete(room.code);
+      removeRoomIndex(room);
+      broadcastLobbyStats();
+      return;
+    }
+
+    if (room.status === 'selecting' && room.lobby) {
+      const otherKey = room.lobby.a && room.lobby.a.clientId === client.id ? 'b' : 'a';
+      const otherSeat = room.lobby[otherKey];
+      const otherClient = otherSeat ? clients.get(otherSeat.clientId) : null;
+      if (otherClient && !otherClient.ws.closed) {
+        otherClient.ws.sendJson({
+          type: 'opponent_left',
+          reason: '對手已斷線離開準備室。'
+        });
+      }
+      cleanupRoom(room);
       broadcastLobbyStats();
       return;
     }
@@ -909,6 +1165,7 @@ function createRoomManager() {
     }
     clients.clear();
     tokens.clear();
+    roomsByName.clear();
     matchQueue.length = 0;
   }
 
