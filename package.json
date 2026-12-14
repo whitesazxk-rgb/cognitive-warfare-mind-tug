@@ -1,0 +1,12 @@
+{
+  "name": "cognitive-warfare-mind-tug",
+  "version": "1.0.0",
+  "description": "心智拉鋸：202X 台灣縣市選民光譜戰（零依賴 WebSocket 多人連線對戰版）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: cognitive-warfare-mind-tug
+    runtime: node
+    plan: free
+    buildCommand: "node -v"
+    startCommand: "node server.js"
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心智拉鋸：202X 台灣縣市選民光譜戰（2.5D 對桌牌局版）</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 啟動設定畫面 -->
+  <div id="setup-modal" class="modal-overlay">
+    <div class="modal-box setup-modal-box">
+      <div class="setup-versus-banner">
+        <div class="versus-char atk">
+          <img src="assets/cutout-shadow-1.png" alt="黑影造謠操盤手" />
+          <div class="versus-meta">
+            <span class="versus-tag">操弄方對家</span>
+            <strong>黑影操盤手（隨機 2 款）</strong>
+            <small>筆電暗網・假帳號網軍・債務把柄</small>
+          </div>
+        </div>
+        <div class="versus-emblem">VS</div>
+        <div class="versus-char def">
+          <img src="assets/cutout-politician-1.png" alt="公民政治家" />
+          <div class="versus-meta">
+            <span class="versus-tag">防禦方對家</span>
+            <strong>公民政治家（隨機 2 款）</strong>
+            <small>SIFT溯源・預防接種・吹哨保護</small>
+          </div>
+        </div>
+      </div>
+
+      <h1>心智拉鋸：202X 台灣縣市選民光譜戰</h1>
+      <p class="subtitle">
+        坐在深酒紅牌桌前，隔桌對峙正在看筆電的 2.5D 立體黑影人或政治家！監控牌桌正上方的「1 ➔ 2 ➔ 3 謠言擴散軌」，並打出底部手牌拉動城市裡的選民棋子——觀察他們的即時反應與輿論對話！
+      </p>
+
+      <div class="setup-section">
+        <span class="setup-label">1. 選擇遊玩模式</span>
+        <div class="mode-grid" id="mode-options">
+          <button type="button" class="option-btn selected" data-mode="1p-def">
+            <div class="opt-title">單人：扮演透明防禦方</div>
+            <div class="opt-desc">對家坐著黑影造謠者！攔截 1→2→3 擴散謠言、貼護盾並拉回選民。</div>
+          </button>
+          <button type="button" class="option-btn" data-mode="1p-atk">
+            <div class="opt-title">單人：扮演認知操弄方</div>
+            <div class="opt-desc">對家坐著公民政治家！埋伏暗牌推進 1→2→3 引爆、製造低信任反對聲浪。</div>
+          </button>
+          <button type="button" class="option-btn" data-mode="2p">
+            <div class="opt-title">雙人同機熱座對戰（1v1）</div>
+            <div class="opt-desc">兩人輪流坐上主視角牌桌操作，內建換手防偷看遮罩。</div>
+          </button>
+          <button type="button" class="option-btn" data-mode="online">
+            <div class="opt-title">🌐 網路連線對戰（快速配對／房號）</div>
+            <div class="opt-desc">公開隨機配對線上玩家，或建立 6 碼房號／專屬連結邀請好友即時對決！</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-section online-lobby-section hidden" id="online-lobby-section">
+        <span class="setup-label">2. 連線大廳（公開配對／好友房號）</span>
+
+        <div class="online-status-bar">
+          <div class="online-status-left">
+            <span class="status-dot disconnected" id="online-status-dot"></span>
+            <span id="online-status-text">尚未連線</span>
+          </div>
+          <span class="online-stats-pill" id="online-stats-pill">線上 0 人｜配對中 0｜對戰中 0 桌</span>
+        </div>
+
+        <details class="server-config-details">
+          <summary>伺服器網址設定（本機開服免改；遠端跨網連線可填寫公開網址）</summary>
+          <div class="server-config-row">
+            <input type="text" id="custom-server-input" class="lobby-input" placeholder="例如 https://xxx.onrender.com 或 ws://192.168.1.50:3000" />
+            <button type="button" class="btn-secondary" id="reconnect-server-btn">連線／套用</button>
+            <button type="button" class="btn-secondary" id="reset-server-btn">重設預設</button>
+          </div>
+        </details>
+
+        <div class="nickname-row">
+          <label for="player-nickname-input">玩家暱稱：</label>
+          <input type="text" id="player-nickname-input" class="lobby-input" maxlength="16" placeholder="輸入你在牌桌上的稱呼（最多 16 字）" />
+        </div>
+
+        <div id="online-alert" class="online-alert hidden"></div>
+
+        <div class="online-cards-grid">
+          <!-- 左卡：公開快速配對 -->
+          <div class="lobby-card">
+            <div class="lobby-card-title">⚡ 公開快速配對</div>
+            <p class="lobby-card-desc">系統自動為你尋找正在線上的對手，可選擇偏好陣營與戰場縣市。</p>
+            <div class="lobby-field">
+              <label for="qm-side-select">偏好陣營</label>
+              <select id="qm-side-select" class="lobby-select">
+                <option value="random">🎲 隨機分配陣營（推薦）</option>
+                <option value="defender">🛡️ 偏好扮演透明防禦方</option>
+                <option value="manipulator">🕵️ 偏好扮演認知操弄方</option>
+              </select>
+            </div>
+            <button type="button" class="btn-primary lobby-full-btn" id="quick-match-btn">⚡ 開始公開快速配對</button>
+            <div class="lobby-waiting-box hidden" id="qm-waiting-box">
+              <div class="waiting-pulse" id="qm-waiting-text">正在配對佇列中尋找對手…</div>
+              <button type="button" class="btn-secondary" id="cancel-qm-btn">取消排隊</button>
+            </div>
+          </div>
+
+          <!-- 右卡：好友房號私人房 -->
+          <div class="lobby-card">
+            <div class="lobby-card-title">🔑 好友房號對戰</div>
+            <p class="lobby-card-desc">開好房間產生 6 碼房號或邀請連結，好友輸入房號即可直接坐上對面！</p>
+            <div class="lobby-field-inline">
+              <select id="host-side-select" class="lobby-select">
+                <option value="random">房主陣營：🎲 隨機</option>
+                <option value="defender">房主陣營：🛡️ 防禦方</option>
+                <option value="manipulator">房主陣營：🕵️ 操弄方</option>
+              </select>
+              <button type="button" class="btn-primary" id="create-room-btn">建立私人房</button>
+            </div>
+
+            <div class="lobby-waiting-box room-code-box hidden" id="waiting-room-box">
+              <div class="room-code-label">已開啟私人房，等待好友加入…</div>
+              <div class="created-room-code" id="created-room-code">------</div>
+              <div class="room-share-btns">
+                <button type="button" class="btn-secondary" id="copy-code-btn">📋 複製房號</button>
+                <button type="button" class="btn-secondary" id="copy-link-btn">🔗 複製邀請連結</button>
+                <button type="button" class="btn-secondary" id="close-room-btn">取消房間</button>
+              </div>
+            </div>
+
+            <div class="lobby-divider"><span>或輸入好友房號加入</span></div>
+            <div class="lobby-field-inline">
+              <input type="text" id="join-room-input" class="lobby-input room-join-input" maxlength="6" placeholder="輸入 6 碼房號" />
+              <button type="button" class="btn-end-turn" id="join-room-btn">加入房間</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-section" id="ai-profile-section">
+        <span class="setup-label">2. 選擇 AI 對手流派（單人扮演防禦方時套用）</span>
+        <div class="mode-grid" id="ai-profile-options"></div>
+      </div>
+
+      <div class="setup-section" id="ai-difficulty-section">
+        <span class="setup-label">3. 選擇 AI 思考強度</span>
+        <div class="mode-grid" id="ai-difficulty-options">
+          <button type="button" class="option-btn selected" data-diff="tactical">
+            <div class="opt-title">戰情精算 AI（推薦・具挑戰性）</div>
+            <div class="opt-desc">精算選民票倉價值、破盾順序、紅利門檻與選前72小時加速，絕不亂打死牌。</div>
+          </button>
+          <button type="button" class="option-btn" data-diff="standard">
+            <div class="opt-title">標準練習 AI</div>
+            <div class="opt-desc">保留基本出牌常識並帶有適度策略起伏，適合熟悉卡牌與機制。</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">4. 選擇戰場縣市（預設隨機抽選台灣 22 縣市）</span>
+        <select id="city-select" class="city-select">
+          <option value="random">🎲 隨機抽選台灣 22 縣市（每局不同戰場）</option>
+        </select>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap;">
+        <button type="button" class="btn-secondary" id="open-rules-from-setup">查看完整規則與狀態說明</button>
+        <button type="button" class="btn-primary" id="start-game-btn">坐上牌桌・開始選戰</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 雙人換手遮罩 -->
+  <div id="handoff-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width: 480px; text-align: center;">
+      <h2 id="handoff-title">請交由下一位玩家坐上主桌</h2>
+      <p class="subtitle" id="handoff-desc">為避免手牌與暗牌情報外洩，請確認對手已移開視線。</p>
+      <button type="button" class="btn-primary" id="handoff-ready-btn">我已就位，揭開手牌</button>
+    </div>
+  </div>
+
+  <!-- 規則說明彈窗 -->
+  <div id="rules-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h2>《心智拉鋸》第一人稱對桌規則指南</h2>
+      <ul class="rules-list">
+        <li><strong>勝利條件</strong>：共 8 回合，開票時取得最多<strong>有效選票</strong>者勝（總基礎票倉 100 票）。</li>
+        <li><strong>謠言擴散 1 ➔ 2 ➔ 3 💥 軌道</strong>：操弄方埋下的貼文會顯示 3 格進度燈條，每回合自動推進 1 格，<strong>踏入第 3 格即立刻全面引爆！</strong>第 6～8 回合所有新貼文加速直入第 2 格。防禦方切記勿對「正常市民抱怨（誘餌）」誤用強制下架令，否則觸發【獵巫反彈】。</li>
+        <li><strong>城市棋子走動與即時對話</strong>：微縮城市裡的五顆選民西洋棋會隨立場走動（越往我方下方走＝越挺我方），出牌時會跳出震驚／開心反應；當<strong>信任存摺偏低（&lt;40）</strong>時選民會出現反對政府的小對話，<strong>信任偏高（&gt;=70）</strong>時則會主動提醒大家別看假消息。</li>
+        <li><strong>四大心智與滲透狀態（來源／效果／解法）</strong>：
+          <ul>
+            <li><strong>清醒護盾</strong>：由「事前預防接種」、「吹哨保護」、「基礎設施備援」部署；可抵擋下一次假訊息引爆、把柄脅迫或霧氣引爆並回復信任。</li>
+            <li><strong>懷疑霧氣（上限 3 層）</strong>：由 `M01`、`M03`、`M06`、`M08`、`M15` 累積；第 4 回合跳電或打出 `M12 突發危機認知突變` 時引爆，每層扣 1 立場。可用 `D05` 清空或 `D01`/`D04`/`D07`/`D11`/`D14` 清除，或靠護盾全擋。</li>
+            <li><strong>冷感棄權（上限 3 層）</strong>：每層降低 25% 有效投票率；可用「溫和跨世代對話」、「二不二要自律更正」、「庶民防腐劑」喚醒。</li>
+            <li><strong>受脅迫節點</strong>：由「境外辦證債務把柄」施加，每回合讓操弄方 +1 AP 且立場 -1；唯獨「跨境防詐與吹哨保護」可解除。</li>
+          </ul>
+        </li>
+        <li><strong>信任存摺（0～100，開局 55）</strong>：<strong>&gt;= 75</strong> 時 `D05`/`D10` 額外 +1 立場；<strong>&lt; 30</strong> 時 `D03` 僅回 +1 信任且 `D06` 僅能拉動 1 個群體。</li>
+      </ul>
+      <div style="text-align: right; margin-top: 16px;">
+        <button type="button" class="btn-primary" id="close-rules-btn">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 開票結算彈窗 -->
+  <div id="result-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h2 id="result-title">最終開票結果</h2>
+      <p id="result-summary" class="subtitle"></p>
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>選民群體</th>
+            <th>有效票 / 總票</th>
+            <th>操弄方得票</th>
+            <th>防禦方得票</th>
+            <th>棄權</th>
+          </tr>
+        </thead>
+        <tbody id="result-tbody"></tbody>
+      </table>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <span id="rematch-status-text" class="rematch-status hidden"></span>
+        <button type="button" class="btn-secondary hidden" id="rematch-btn">🔄 交換陣營再戰一局</button>
+        <button type="button" class="btn-primary" id="play-again-btn">返回大廳 / 開新局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主遊戲視窗 -->
+  <div class="app-shell">
+    <!-- 頂部精簡戰情條 -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <span class="turn-badge" id="turn-badge">第 1 / 8 回合</span>
+        <span class="city-badge" id="city-badge">202X 隨機縣市</span>
+        <span class="room-badge hidden" id="room-badge" title="點擊複製房號"></span>
+        <span class="side-indicator" id="active-side-label">輪到你出牌！</span>
+      </div>
+
+      <div class="hud-center">
+        <div class="vote-numbers">
+          <span class="score-num atk" id="atk-vote-label">操弄方：0 票</span>
+          <span class="score-num abs" id="abs-vote-label">棄權：0</span>
+          <span class="score-num def" id="def-vote-label">防禦方：0 票</span>
+        </div>
+        <div class="vote-bar">
+          <div class="bar-atk" id="bar-atk" style="width: 45%;"></div>
+          <div class="bar-abs" id="bar-abs" style="width: 5%;"></div>
+          <div class="bar-def" id="bar-def" style="width: 50%;"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="trust-meter" id="trust-meter">
+          <div class="trust-top-row">
+            <span id="trust-pill">信任存摺：55 / 100</span>
+            <span class="trust-status-tag" id="trust-status-tag">公信正常</span>
+          </div>
+          <div class="trust-bar-bg">
+            <div class="trust-bar-fill" id="trust-bar-fill" style="width: 55%;"></div>
+            <span class="trust-mark trust-mark-30" title="低信任警戒線：30"></span>
+            <span class="trust-mark trust-mark-75" title="高信任紅利線：75"></span>
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" id="rules-btn">規則</button>
+        <button type="button" class="btn-secondary" id="restart-btn">新局</button>
+      </div>
+    </header>
+
+    <div id="event-banner" class="event-banner hidden"></div>
+
+    <!-- 第一人稱對坐牌桌舞台 -->
+    <main class="tabletop-arena">
+      <!-- 對家 2.5D 去背動態角色舞台（牌桌正對面） -->
+      <section class="opponent-stage" id="opponent-seat">
+        <!-- 左翼：對家資訊與手牌背面 -->
+        <div class="opp-side-card opp-info-card">
+          <div class="opp-title-row">
+            <strong id="opp-name">黑影頻率師</strong>
+            <span class="opp-ap-pill" id="opp-ap-pill">AP 4/4</span>
+          </div>
+          <div class="opp-role-tag" id="opp-role-tag">造謠對家・看筆電遠端操作</div>
+          <div class="opp-hand-row">
+            <span class="opp-hand-label">對家手牌</span>
+            <div class="opp-hand-backs" id="opp-hand-backs"></div>
+          </div>
+        </div>
+
+        <!-- 中央：大型透明去背 2.5D 角色＋桌前筆電 -->
+        <div class="opp-actor-box" id="opp-actor-box">
+          <div class="opp-screen-glow" id="opp-screen-glow"></div>
+          <img id="opp-avatar" class="opp-cutout-img" src="assets/cutout-shadow-1.png" alt="對家人物" />
+          <!-- 桌面前方的立體筆電背蓋（SVG） -->
+          <svg class="opp-laptop-svg" viewBox="0 0 220 92" aria-hidden="true">
+            <defs>
+              <linearGradient id="lidGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3a4340" />
+                <stop offset="100%" stop-color="#1b201e" />
+              </linearGradient>
+            </defs>
+            <polygon points="18,88 202,88 214,76 6,76" fill="#141817" stroke="#c8beab" stroke-width="1.5" />
+            <path d="M22 76 L34 10 Q36 5 42 5 L178 5 Q184 5 186 10 L198 76 Z" fill="url(#lidGrad)" stroke="#efe6d5" stroke-width="2" />
+            <circle cx="110" cy="40" r="7" fill="rgba(239,230,213,0.18)" stroke="rgba(239,230,213,0.45)" stroke-width="1.5" />
+          </svg>
+          <span class="opp-emote hidden" id="opp-emote">⚡</span>
+          <span class="opp-turn-tag" id="opp-turn-tag">對手敲鍵盤中…</span>
+        </div>
+
+        <!-- 右翼：對家對話氣泡 -->
+        <div class="opp-side-card opp-bubble-card">
+          <div class="opp-bubble-label">對家訊號動態</div>
+          <div class="speech-bubble opp-bubble" id="opp-speech">「螢幕後面的鍵盤敲一下，整座城市的風向就會開始轉動…」</div>
+        </div>
+      </section>
+
+      <!-- 深酒紅橢圓牌桌本體 -->
+      <section class="oval-table">
+        <!-- 牌桌正上緣：超直覺 1 -> 2 -> 3 💥 謠言擴散推進軌 -->
+        <div class="rumor-rail-bar">
+          <div class="rail-header">
+            <span class="rail-title">🚨 輿論擴散進度軌（1 ➔ 2 ➔ 3 💥）</span>
+            <span class="rail-subtitle">每回合自動向右推 1 格；踏入第 3 格即全面引爆！（第 6～8 回合新貼文直入第 2 格）</span>
+          </div>
+          <div class="rail-lanes">
+            <div class="rail-step step-1">
+              <div class="rail-step-head">
+                <span class="step-badge s1">第 1 格｜耳語萌芽</span>
+                <span class="step-dots">●○○</span>
+              </div>
+              <div class="rail-cards" id="track-stage-1"></div>
+            </div>
+
+            <div class="rail-arrow">➔</div>
+
+            <div class="rail-step step-2">
+              <div class="rail-step-head">
+                <span class="step-badge s2">第 2 格｜瘋傳警戒（下回引爆！）</span>
+                <span class="step-dots">●●○</span>
+              </div>
+              <div class="rail-cards" id="track-stage-2"></div>
+            </div>
+
+            <div class="rail-arrow">➔</div>
+
+            <div class="rail-step step-3" id="track-stage-3-box">
+              <div class="rail-step-head">
+                <span class="step-badge s3">第 3 格｜💥 頭版引爆區</span>
+                <span class="step-dots">●●●</span>
+              </div>
+              <div class="rail-cards" id="track-stage-3">
+                <div class="track-empty-msg">尚未有貼文推進至第 3 格引爆</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 牌桌中段：左中城市沙盤 ＋ 右側戰情電報與回合控制 -->
+        <div class="table-main-row">
+          <div class="city-diorama-wrap">
+            <div class="city-zone-label top-zone" id="top-zone-label">▲ 對家陣營區（操弄方領地）</div>
+            <div class="city-diorama" id="city-diorama">
+              <div class="city-tint-top" id="city-tint-top"></div>
+              <div class="city-tint-bottom" id="city-tint-bottom"></div>
+              <div class="city-chess-stage" id="city-chess-stage"></div>
+            </div>
+            <div class="city-zone-label bottom-zone" id="bottom-zone-label">▼ 我方陣營區（把棋子拉回下方即贏得選民！）</div>
+          </div>
+
+          <div class="table-wing table-right-wing">
+            <div class="wing-header">
+              <div class="wing-tabs" id="wing-tabs">
+                <button type="button" class="wing-tab-btn active" id="tab-log-btn">📻 戰情電報</button>
+                <button type="button" class="wing-tab-btn hidden" id="tab-chat-btn">💬 對桌聊天 <span class="unread-badge hidden" id="chat-unread-badge">0</span></button>
+              </div>
+              <span class="wing-sub" id="self-role-tag">我方主視角</span>
+            </div>
+            <div class="self-speech-box" id="self-speech">「把所有線索攤在桌面上，準備接招。」</div>
+            <div class="log-list" id="log-list"></div>
+            <div class="chat-panel hidden" id="chat-panel">
+              <div class="chat-list" id="chat-list"></div>
+              <div class="quick-quips" id="quick-quips">
+                <button type="button" class="quick-quip-btn" data-quip="這波風向不簡單！">這波風向不簡單！</button>
+                <button type="button" class="quick-quip-btn" data-quip="查核來源了嗎？">查核來源了嗎？</button>
+                <button type="button" class="quick-quip-btn" data-quip="差一點就被帶走了…">差一點就被帶走了…</button>
+                <button type="button" class="quick-quip-btn" data-quip="這手出得漂亮！">這手出得漂亮！</button>
+                <button type="button" class="quick-quip-btn" data-quip="請稍等我想一下">請稍等我想一下</button>
+                <button type="button" class="quick-quip-btn" data-quip="選前最後衝刺！">選前最後衝刺！</button>
+              </div>
+              <div class="chat-input-row">
+                <input type="text" id="chat-input" class="chat-input" maxlength="120" placeholder="輸入訊息與對手對話…" />
+                <button type="button" class="btn-secondary" id="chat-send-btn">傳送</button>
+              </div>
+            </div>
+            <div class="wing-controls">
+              <div class="ap-display" id="ap-display">行動點數：4 / 4</div>
+              <div class="wing-btn-row">
+                <button type="button" class="btn-secondary hidden" id="cancel-select-btn">取消選牌</button>
+                <button type="button" class="btn-end-turn" id="end-turn-btn">結束本回合</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 我方底部第一人稱扇形手牌 -->
+      <section class="fan-hand-dock">
+        <div class="hand-dock-header">
+          <span class="hand-dock-title" id="hand-owner-title">我方戰術手牌（滑鼠滑過卡片發亮拉起，點選後選擇目標）</span>
+          <div id="action-hint-bar" class="action-hint-bar hidden"></div>
+        </div>
+        <div class="fan-hand" id="hand-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="data/cards.js" defer></script>
+  <script src="engine/gameEngine.js" defer></script>
+  <script src="engine/ai.js" defer></script>
+  <script src="net/onlineClient.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
