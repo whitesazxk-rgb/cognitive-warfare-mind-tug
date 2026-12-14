@@ -348,8 +348,8 @@
         ? { [side]: String(playerNamesOrStr) }
         : {};
     const playerNames = {
-      defender: cleanOne(rawNames.defender, '林明軒'),
-      manipulator: cleanOne(rawNames.manipulator, '蔣致遠')
+      defender: cleanOne(rawNames.defender, '宅洋'),
+      manipulator: cleanOne(rawNames.manipulator, '鼠寶')
     };
 
     const run = {

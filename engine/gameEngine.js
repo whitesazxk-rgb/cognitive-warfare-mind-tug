@@ -338,7 +338,7 @@
       this.players = {
         manipulator: {
           side: 'manipulator',
-          name: sanitizePlayerName(this.customPlayerNames && this.customPlayerNames.manipulator, '蔣致遠（造謠操盤）'),
+          name: sanitizePlayerName(this.customPlayerNames && this.customPlayerNames.manipulator, '鼠寶（造謠操盤）'),
           ap: 4,
           maxAp: 4,
           deck: finalManipDeck,
@@ -347,7 +347,7 @@
         },
         defender: {
           side: 'defender',
-          name: sanitizePlayerName(this.customPlayerNames && this.customPlayerNames.defender, '林明軒（陽光政見）'),
+          name: sanitizePlayerName(this.customPlayerNames && this.customPlayerNames.defender, '宅洋（陽光政見）'),
           ap: 4,
           maxAp: 4,
           deck: finalDefDeck,
@@ -365,8 +365,8 @@
         this.campaign && this.campaign.officeLabel
           ? this.campaign.officeLabel
           : `${this.city.name}${this.city.officeTitle}`;
-      const incOwner = this.roles.manipulator === 'incumbent' ? '蔣致遠' : '林明軒';
-      const oppOwner = this.roles.manipulator === 'opposition' ? '蔣致遠' : '林明軒';
+      const incOwner = this.roles.manipulator === 'incumbent' ? this.players.manipulator.name : this.players.defender.name;
+      const oppOwner = this.roles.manipulator === 'opposition' ? this.players.manipulator.name : this.players.defender.name;
       this.addLog(
         `第 1 回合開始：202X ${this.city.name}${this.city.officeTitle}選戰揭幕！👑 現任${officeLabel}：${incOwner}｜🔥 在野黨挑戰者：${oppOwner}｜核心票倉：${coreDesc}｜控機關：造謠【${manipInstNames.join('、') || '無'}】／陽光【${defInstNames.join('、') || '無'}】。`
       );

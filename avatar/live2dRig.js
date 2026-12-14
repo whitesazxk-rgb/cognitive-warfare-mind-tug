@@ -4,7 +4,7 @@
   const CHAR_DEFS = {
     sunshine: {
       id: 'sunshine',
-      name: '林明軒',
+      name: '宅洋',
       title: '陽光政見候選人',
       side: 'defender',
       desc: '主打市政透明、事實查核與正向建設；得意時機智推眼鏡、中招時震撼傻眼。',
@@ -17,7 +17,7 @@
     },
     smear: {
       id: 'smear',
-      name: '蔣致遠',
+      name: '鼠寶',
       title: '造謠操盤候選人',
       side: 'manipulator',
       desc: '擅長帶風向、撒幣綁樁與認知滲透；得意時俏皮眨眼、出招比 OK、劣勢凝重嚴肅。',

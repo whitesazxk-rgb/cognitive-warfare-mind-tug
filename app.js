@@ -26,7 +26,7 @@
     },
     {
       title: '政黨歸屬・家庭・學歷・人脈命盤',
-      body: '每場對戰固定由「💚 綠黨（林明軒）」對決「💙 藍黨（蔣致遠）」，並隨機抽出家庭（政治／富豪／角頭／普通人）、學歷與人脈網。普通人免疫特權抹黑且起手更清白！',
+      body: '每場對戰固定由「💚 綠黨（宅洋）」對決「💙 藍黨（鼠寶）」，並隨機抽出家庭（政治／富豪／角頭／普通人）、學歷與人脈網。普通人免疫特權抹黑且起手更清白！',
       highlight: '🃏 當你與對手恰好撞見對應或相同的背景時，將自動解鎖「互剋反制牌」與高爆發「同背景衝突牌」！'
     },
     {
@@ -224,8 +224,13 @@
       });
     });
 
-    const savedSun = loadStorageValue(SUNSHINE_NAME_KEY);
-    const savedSmear = loadStorageValue(SMEAR_NAME_KEY);
+    const rawSun = loadStorageValue(SUNSHINE_NAME_KEY);
+    const rawSmear = loadStorageValue(SMEAR_NAME_KEY);
+    const savedSun = rawSun === '林明軒' ? '' : rawSun;
+    const savedSmear = rawSmear === '蔣致遠' ? '' : rawSmear;
+    if (rawSun === '林明軒') saveStorageValue(SUNSHINE_NAME_KEY, '');
+    if (rawSmear === '蔣致遠') saveStorageValue(SMEAR_NAME_KEY, '');
+
     state.sunshineName = savedSun;
     state.smearName = savedSmear;
 
@@ -234,7 +239,8 @@
     if (sunInp && savedSun) sunInp.value = savedSun;
     if (smearInp && savedSmear) smearInp.value = savedSmear;
 
-    const savedName = getStoredNickname();
+    const rawNick = getStoredNickname();
+    const savedName = rawNick === '林明軒' || rawNick === '蔣致遠' ? '' : rawNick;
     state.customCandidateName = savedName || savedSun;
 
     const nickInput = $('multi-nickname-input');
@@ -266,7 +272,7 @@
     const raw = (inp && inp.value) || (isManip ? state.smearName : state.sunshineName) || '';
     const cleaned = String(raw).replace(/[\r\n\t]/g, ' ').trim().slice(0, 12);
     if (cleaned) return cleaned;
-    return isManip ? '蔣致遠' : '林明軒';
+    return isManip ? '鼠寶' : '宅洋';
   }
 
   function getEffectivePlayerName(side) {
@@ -645,7 +651,7 @@
     const oppPlayerObj = pub.players && pub.players[oppSide];
     const oppCharName =
       (oppPlayerObj && oppPlayerObj.name) ||
-      (oppSide === 'manipulator' ? '蔣致遠（抹黑方）' : '林明軒（陽光方）');
+      (oppSide === 'manipulator' ? '鼠寶（抹黑方）' : '宅洋（陽光方）');
     $('opp-name').textContent =
       state.mode === 'online' ? `${state.onlineMeta.oppNickname || oppCharName}` : oppCharName;
 
@@ -950,7 +956,7 @@
         getEffectivePlayerName(mySide);
       const oppName =
         (pub.players && pub.players[oppSide] && pub.players[oppSide].name) ||
-        (oppSide === 'manipulator' ? '蔣致遠' : '林明軒');
+        (oppSide === 'manipulator' ? '鼠寶' : '宅洋');
       profDetail.innerHTML =
         formatProfileSheetHtml('我方', mySide, pub.profiles[mySide], pub.roles[mySide], myName) +
         '<div style="height:8px"></div>' +
@@ -1630,8 +1636,8 @@
   }
 
   function formatLobbyChoiceText(choice) {
-    if (choice === 'sunshine') return '☀️ 林明軒';
-    if (choice === 'smear') return '🎭 蔣致遠';
+    if (choice === 'sunshine') return '☀️ 宅洋';
+    if (choice === 'smear') return '🎭 鼠寶';
     return '🎲 隨機分配';
   }
 
