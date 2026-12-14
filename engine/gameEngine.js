@@ -198,7 +198,14 @@
       }
       this.city = this.pickCity(this.selectedCityId);
       this.institutions = resolveInstitutions(this.selectedInstitutions);
-      this.roles = resolvePoliticalRoles(this.selectedRoles);
+      const effectiveRolesCfg =
+        this.campaign && (this.campaign.playerSide === 'manipulator' || this.campaign.playerSide === 'defender')
+          ? {
+              [this.campaign.playerSide]: 'opposition',
+              [this.campaign.playerSide === 'defender' ? 'manipulator' : 'defender']: 'incumbent'
+            }
+          : this.selectedRoles;
+      this.roles = resolvePoliticalRoles(effectiveRolesCfg);
       this.profiles =
         typeof CardsData.rollMatchProfiles === 'function'
           ? CardsData.rollMatchProfiles(this.selectedProfiles)

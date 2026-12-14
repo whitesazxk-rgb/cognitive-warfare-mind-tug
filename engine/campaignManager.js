@@ -471,6 +471,10 @@
     return {
       cityId,
       institutions,
+      roles: {
+        [run.playerSide]: 'opposition',
+        [oppSide]: 'incumbent'
+      },
       maxTurns: stage.maxTurns,
       aiDifficulty: stage.aiDifficulty,
       aiProfileId: aiProfile ? aiProfile.id : 'collaborator',
