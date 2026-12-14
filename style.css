@@ -492,7 +492,7 @@ body {
 /* 對家 2.5D 去背立體舞台（仿麻將大悶鍋對桌感） */
 .opponent-stage {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) 260px minmax(290px, 1fr);
+  grid-template-columns: minmax(260px, 1fr) 320px minmax(270px, 1fr);
   gap: 18px;
   align-items: end;
   max-width: min(1320px, 94vw);
@@ -1987,14 +1987,115 @@ body {
 
 .opp-mood-fx {
   position: absolute;
-  top: 6px;
-  left: 14px;
-  font-size: 28px;
-  font-weight: 900;
+  inset: 0;
   z-index: 9;
   pointer-events: none;
+}
+
+.mood-flank-left,
+.mood-flank-right {
+  position: absolute;
+  top: 14px;
+  width: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mood-flank-left {
+  left: 0;
+}
+
+.mood-flank-right {
+  right: 0;
+}
+
+.mood-fx-icon {
+  font-size: 24px;
+  line-height: 1;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9));
 }
+
+.mood-fx-chip {
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+  border: 1.5px solid transparent;
+}
+
+.mood-fx-chip.taunt {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1f1300;
+  border-color: #fef9c3;
+}
+
+.mood-fx-chip.sulk {
+  background: linear-gradient(135deg, #312e81, #1e1b4b);
+  color: #c7d2fe;
+  border-color: #818cf8;
+}
+
+.mood-fx-chip.cast {
+  background: linear-gradient(135deg, #fb7185, #ef4444);
+  color: #fff7ed;
+  border-color: #fde047;
+}
+
+.mood-fx-chip.idle {
+  background: rgba(20, 28, 25, 0.9);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.55);
+}
+
+@keyframes moodFloatUp {
+  0%, 100% { transform: translateY(4px) scale(0.95) rotate(-6deg); opacity: 0.85; }
+  50% { transform: translateY(-7px) scale(1.12) rotate(6deg); opacity: 1; }
+}
+
+@keyframes moodBounceHappy {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-7px) scale(1.1); }
+}
+
+@keyframes moodDropSweat {
+  0% { transform: translateY(-4px); opacity: 0.4; }
+  50% { transform: translateY(4px); opacity: 1; }
+  100% { transform: translateY(9px); opacity: 0.25; }
+}
+
+@keyframes moodTremble {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-2.5px) rotate(-4deg); }
+  75% { transform: translateX(2.5px) rotate(4deg); }
+}
+
+@keyframes moodPulseAngry {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(129, 140, 248, 0.6)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.85)); }
+}
+
+@keyframes moodSurgeUp {
+  0%, 100% { transform: translateY(2px) scale(1); }
+  50% { transform: translateY(-8px) scale(1.16); }
+}
+
+@keyframes moodGentleBreath {
+  0%, 100% { transform: translateY(0) scale(0.98); opacity: 0.86; }
+  50% { transform: translateY(-3px) scale(1.03); opacity: 1; }
+}
+
+.anim-float-up { animation: moodFloatUp 1.8s ease-in-out infinite; }
+.anim-bounce-happy { animation: moodBounceHappy 1.3s ease-in-out infinite; }
+.anim-drop-sweat { animation: moodDropSweat 1.5s ease-in-out infinite; }
+.anim-tremble { animation: moodTremble 0.55s ease-in-out infinite; }
+.anim-pulse-angry { animation: moodPulseAngry 1.1s ease-in-out infinite; }
+.anim-surge-up { animation: moodSurgeUp 0.85s ease-in-out infinite; }
+.anim-gentle-breath { animation: moodGentleBreath 2.6s ease-in-out infinite; }
 
 /* 螢幕震動與撕裂筆刷大招切入橫幅 */
 @keyframes arenaShake {
@@ -2414,11 +2515,62 @@ body {
   gap: 6px;
 }
 
+.star-preview-stage {
+  position: relative;
+  width: 100%;
+  height: 158px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview-mood-fx .mood-flank-left,
+.preview-mood-fx .mood-flank-right {
+  top: 10px;
+  width: 58px;
+  gap: 4px;
+}
+
+.preview-mood-fx .mood-fx-icon {
+  font-size: 19px;
+}
+
+.preview-mood-fx .mood-fx-chip {
+  font-size: 10px;
+  padding: 2px 5px;
+}
+
 .star-preview-img {
   width: 145px;
   height: 155px;
   object-fit: contain;
+  position: relative;
+  z-index: 2;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.75));
+}
+
+.star-mood-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.star-mood-btn {
+  background: #1f242d;
+  color: var(--paper-muted);
+  border: 1px solid var(--border-ink);
+  border-radius: 5px;
+  padding: 4px 2px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.star-mood-btn.active {
+  background: rgba(244, 189, 60, 0.22);
+  color: var(--amber-ink);
+  border-color: var(--amber-ink);
 }
 
 .star-preview-name {

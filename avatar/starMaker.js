@@ -181,13 +181,13 @@
       ctx.arc(cx - 86, shoulderY + 28, 22, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // 麥克風
+      // 麥克風（移至外側避免碰觸大頭像）
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(cx + 76, shoulderY - 18, 12, 52);
-      ctx.strokeRect(cx + 76, shoulderY - 18, 12, 52);
+      ctx.fillRect(cx + 90, shoulderY - 18, 12, 52);
+      ctx.strokeRect(cx + 90, shoulderY - 18, 12, 52);
       ctx.fillStyle = isDef ? '#28e5b4' : '#ff477e';
       ctx.beginPath();
-      ctx.arc(cx + 82, shoulderY - 24, 16, 0, Math.PI * 2);
+      ctx.arc(cx + 96, shoulderY - 24, 16, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (mood === 'taunt') {
@@ -470,7 +470,6 @@
 
     drawChibiBodyAndProps(ctx, w, h, preset.side, mood, preset.suit, preset.tie, preset.sash);
     drawPresetHead(ctx, w, preset, mood);
-    drawMoodOverlays(ctx, w, mood);
     return canvas.toDataURL('image/png');
   }
 
@@ -490,51 +489,45 @@
     const tie = isDef ? '#fde047' : '#ff477e';
     drawChibiBodyAndProps(ctx, w, h, side, mood, suit, tie, isDef ? '陽光候選人' : '選戰話題王');
 
-    // 把上傳照片大頭套進明星三缺一 Q 版大頭框
+    // 把上傳照片以 1:1 正圓完整呈現，不加任何墨鏡、陰影或遮擋臉部
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, headY, 82, 88, 0, 0, Math.PI * 2);
+    ctx.arc(cx, headY, 84, 0, Math.PI * 2);
     ctx.clip();
-    ctx.drawImage(imgEl, cx - 84, headY - 90, 168, 180);
-    if (mood === 'sulk') {
-      ctx.fillStyle = 'rgba(30, 27, 75, 0.28)';
-      ctx.fillRect(cx - 90, headY - 95, 180, 190);
-    }
+    ctx.drawImage(imgEl, cx - 84, headY - 84, 168, 168);
     ctx.restore();
 
-    // 漫畫感黑色粗框＋霓虹外光
+    // 漫畫感黑色粗框＋外圍心情光環（只畫在圓框外側，絕不覆蓋照片）
     ctx.save();
     ctx.strokeStyle = '#111111';
     ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.ellipse(cx, headY, 82, 88, 0, 0, Math.PI * 2);
+    ctx.arc(cx, headY, 84, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = isDef ? '#28e5b4' : '#ff477e';
-    ctx.lineWidth = 3;
+    const baseSideColor = isDef ? '#28e5b4' : '#ff477e';
+    let ringColor = baseSideColor;
+    if (mood === 'taunt') {
+      ringColor = '#fde047';
+      ctx.shadowColor = 'rgba(253, 224, 71, 0.78)';
+      ctx.shadowBlur = 12;
+    } else if (mood === 'sulk') {
+      ringColor = '#818cf8';
+      ctx.shadowColor = 'rgba(129, 140, 248, 0.75)';
+      ctx.shadowBlur = 12;
+    } else if (mood === 'cast') {
+      ringColor = baseSideColor;
+      ctx.shadowColor = isDef ? 'rgba(40, 229, 180, 0.88)' : 'rgba(255, 71, 126, 0.9)';
+      ctx.shadowBlur = 14;
+    }
+
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.ellipse(cx, headY, 86, 92, 0, 0, Math.PI * 2);
+    ctx.arc(cx, headY, 88, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // 嘲諷墨鏡貼紙（taunt 時額外加上趣味小墨鏡或閃亮）
-    if (mood === 'taunt') {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3;
-      drawRoundedRect(ctx, cx - 54, headY - 12, 44, 24, 6);
-      ctx.fill();
-      ctx.stroke();
-      drawRoundedRect(ctx, cx + 10, headY - 12, 44, 24, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - 10, headY - 2);
-      ctx.lineTo(cx + 10, headY - 2);
-      ctx.stroke();
-    }
-
-    drawMoodOverlays(ctx, w, mood);
     return canvas.toDataURL('image/png');
   }
 

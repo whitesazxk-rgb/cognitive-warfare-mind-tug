@@ -262,7 +262,8 @@
     avatars: {
       self: { mode: 'preset', starId: 'star-ming', faceDataUrl: '' },
       opp: { mode: 'preset', starId: 'star-hao', faceDataUrl: '' },
-      editingTarget: 'self'
+      editingTarget: 'self',
+      previewMood: 'idle'
     },
     institutions: {
       mode: 'random',
@@ -828,6 +829,53 @@
     }
   }
 
+  function renderSideMoodFx(el, mood) {
+    if (!el) return;
+    const activeMood = mood === 'taunt' || mood === 'sulk' || mood === 'cast' ? mood : 'idle';
+    if (el.dataset.mood === activeMood) return;
+    el.dataset.mood = activeMood;
+
+    if (activeMood === 'taunt') {
+      el.innerHTML =
+        '<div class="mood-flank-left">' +
+        '<span class="mood-fx-icon anim-float-up">✨</span>' +
+        '<span class="mood-fx-icon anim-float-up" style="animation-delay:0.35s;">🎵</span>' +
+        '</div>' +
+        '<div class="mood-flank-right">' +
+        '<span class="mood-fx-icon anim-bounce-happy">😆</span>' +
+        '<span class="mood-fx-chip taunt">心情超好</span>' +
+        '</div>';
+    } else if (activeMood === 'sulk') {
+      el.innerHTML =
+        '<div class="mood-flank-left">' +
+        '<span class="mood-fx-icon anim-tremble">⛈️</span>' +
+        '<span class="mood-fx-icon anim-drop-sweat">💦</span>' +
+        '</div>' +
+        '<div class="mood-flank-right">' +
+        '<span class="mood-fx-icon anim-pulse-angry">💢</span>' +
+        '<span class="mood-fx-icon anim-tremble">😤</span>' +
+        '<span class="mood-fx-chip sulk">氣噗噗</span>' +
+        '</div>';
+    } else if (activeMood === 'cast') {
+      el.innerHTML =
+        '<div class="mood-flank-left">' +
+        '<span class="mood-fx-icon anim-surge-up">🔥</span>' +
+        '<span class="mood-fx-icon anim-surge-up" style="animation-delay:0.2s;">⚡</span>' +
+        '</div>' +
+        '<div class="mood-flank-right">' +
+        '<span class="mood-fx-icon anim-pulse-angry">💥</span>' +
+        '<span class="mood-fx-chip cast">放大招!</span>' +
+        '</div>';
+    } else {
+      el.innerHTML =
+        '<div class="mood-flank-left"></div>' +
+        '<div class="mood-flank-right">' +
+        '<span class="mood-fx-icon anim-gentle-breath">🙂</span>' +
+        '<span class="mood-fx-chip idle">穩住</span>' +
+        '</div>';
+    }
+  }
+
   function renderStarStageUI() {
     if (!StarMaker) return;
     const target = state.avatars.editingTarget;
@@ -883,17 +931,24 @@
     if (badgeCheck) badgeCheck.checked = current.mode === 'badge_only';
     if (clearBtn) clearBtn.classList.toggle('hidden', !current.faceDataUrl);
 
+    const previewMood = state.avatars.previewMood || 'idle';
+    const previewMoodFxEl = document.getElementById('star-preview-mood-fx');
+    if (previewMoodFxEl) renderSideMoodFx(previewMoodFxEl, previewMood);
+    document.querySelectorAll('.star-mood-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.previewMood === previewMood);
+    });
+
     if (current.faceDataUrl) {
       if (previewImg) {
-        previewImg.src = StarMaker.getSpriteUrl(current, sideHint, 'idle', (readyUrl) => {
+        previewImg.src = StarMaker.getSpriteUrl(current, sideHint, previewMood, (readyUrl) => {
           previewImg.src = readyUrl;
         });
       }
       if (previewName) previewName.textContent = target === 'self' ? '自訂上傳候選人' : '自訂對手候選人';
-      if (previewDesc) previewDesc.textContent = current.mode === 'badge_only' ? '旁側圓頭像模式（保留 2D 立繪）' : '已自動套版明星三缺一 Q 版造型！';
+      if (previewDesc) previewDesc.textContent = current.mode === 'badge_only' ? '旁側圓頭像模式（保留 2D 立繪）' : '臉部無遮擋・兩側動態顯示心情！';
     } else {
       const preset = StarMaker.getPreset(current.starId);
-      if (previewImg) previewImg.src = StarMaker.getSpriteUrl(current, preset.side, 'idle');
+      if (previewImg) previewImg.src = StarMaker.getSpriteUrl(current, preset.side, previewMood);
       if (previewName) previewName.textContent = preset.name;
       if (previewDesc) previewDesc.textContent = preset.tag;
     }
@@ -936,6 +991,12 @@
     // 明星三缺一舞台與上傳照片綁定
     const starTabSelf = document.getElementById('star-tab-self');
     const starTabOpp = document.getElementById('star-tab-opp');
+    document.querySelectorAll('.star-mood-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.avatars.previewMood = btn.dataset.previewMood || 'idle';
+        renderStarStageUI();
+      });
+    });
     if (starTabSelf) {
       starTabSelf.addEventListener('click', () => {
         state.avatars.editingTarget = 'self';
@@ -2280,8 +2341,7 @@
           : '👀 觀察局勢';
     }
     if (moodFxEl) {
-      moodFxEl.textContent =
-        activeMood === 'taunt' ? '😏✨' : activeMood === 'sulk' ? '💢💦' : activeMood === 'cast' ? '⚡🔥' : '';
+      renderSideMoodFx(moodFxEl, activeMood);
     }
 
     const comboStandee = document.getElementById('combo-counter-card');

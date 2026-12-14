@@ -173,9 +173,18 @@
         </div>
         <div class="star-stage-body">
           <div class="star-preview-panel">
-            <img id="star-preview-img" class="star-preview-img" src="assets/cutout-politician-1.png" alt="候選人預覽" />
+            <div class="star-preview-stage" id="star-preview-stage">
+              <div class="opp-mood-fx preview-mood-fx" id="star-preview-mood-fx" aria-hidden="true"></div>
+              <img id="star-preview-img" class="star-preview-img" src="assets/cutout-politician-1.png" alt="候選人預覽" />
+            </div>
             <div class="star-preview-name" id="star-preview-name">暖男市長阿明</div>
             <div class="star-preview-desc" id="star-preview-desc">陽光政見・高人氣親民派</div>
+            <div class="star-mood-bar" id="star-mood-bar">
+              <button type="button" class="star-mood-btn active" data-preview-mood="idle">待機</button>
+              <button type="button" class="star-mood-btn" data-preview-mood="taunt">心情好</button>
+              <button type="button" class="star-mood-btn" data-preview-mood="sulk">生悶氣</button>
+              <button type="button" class="star-mood-btn" data-preview-mood="cast">出招</button>
+            </div>
             <div class="star-upload-actions">
               <input type="file" id="photo-upload-input" accept="image/*" class="hidden" />
               <button type="button" class="btn-secondary" id="upload-photo-btn">📷 上傳照片生成明星臉</button>
