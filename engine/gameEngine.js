@@ -87,9 +87,10 @@
       this.selectedInstitutions = opts.institutions || 'random';
       this.selectedRoles = opts.roles || 'random';
       this.selectedProfiles = opts.profiles || null;
+      this.customPlayerNames = opts.playerNames || null;
       this.officeTier = opts.officeTier || (opts.campaign && opts.campaign.officeTier) || 'mayor';
       this.campaign = opts.campaign || null;
-      this.reset(this.selectedCityId, this.selectedInstitutions, this.campaign, this.selectedRoles, this.selectedProfiles);
+      this.reset(this.selectedCityId, this.selectedInstitutions, this.campaign, this.selectedRoles, this.selectedProfiles, this.customPlayerNames);
     }
 
     hasPower(side, powerId) {
@@ -175,7 +176,7 @@
       };
     }
 
-    reset(cityId, institutionsCfg, campaignCfg, rolesCfg, profilesCfg) {
+    reset(cityId, institutionsCfg, campaignCfg, rolesCfg, profilesCfg, playerNamesCfg) {
       if (cityId !== undefined) {
         this.selectedCityId = cityId;
       }
@@ -190,6 +191,9 @@
       }
       if (profilesCfg !== undefined) {
         this.selectedProfiles = profilesCfg;
+      }
+      if (playerNamesCfg !== undefined) {
+        this.customPlayerNames = playerNamesCfg;
       }
       this.city = this.pickCity(this.selectedCityId);
       this.institutions = resolveInstitutions(this.selectedInstitutions);
@@ -325,10 +329,15 @@
       const finalManipDeck = shuffle(manipDeck).concat(tailManip);
       const finalDefDeck = shuffle(defDeck).concat(tailDef);
 
+      const sanitizePlayerName = (raw, fallback) => {
+        const cleaned = String(raw == null ? '' : raw).replace(/[\r\n\t]/g, ' ').trim().slice(0, 14);
+        return cleaned || fallback;
+      };
+
       this.players = {
         manipulator: {
           side: 'manipulator',
-          name: '蔣致遠（造謠操盤）',
+          name: sanitizePlayerName(this.customPlayerNames && this.customPlayerNames.manipulator, '蔣致遠（造謠操盤）'),
           ap: 4,
           maxAp: 4,
           deck: finalManipDeck,
@@ -337,7 +346,7 @@
         },
         defender: {
           side: 'defender',
-          name: '林明軒（陽光政見）',
+          name: sanitizePlayerName(this.customPlayerNames && this.customPlayerNames.defender, '林明軒（陽光政見）'),
           ap: 4,
           maxAp: 4,
           deck: finalDefDeck,
@@ -2545,6 +2554,7 @@
         }),
         players: {
           manipulator: {
+            name: this.players.manipulator.name,
             ap: this.players.manipulator.ap,
             maxAp: this.players.manipulator.maxAp,
             handCount: this.players.manipulator.hand.length,
@@ -2552,6 +2562,7 @@
             hand: viewerSide === 'manipulator' ? this.players.manipulator.hand.slice() : []
           },
           defender: {
+            name: this.players.defender.name,
             ap: this.players.defender.ap,
             maxAp: this.players.defender.maxAp,
             handCount: this.players.defender.hand.length,

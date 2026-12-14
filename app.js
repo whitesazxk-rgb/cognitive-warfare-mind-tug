@@ -59,6 +59,7 @@
     selectedCharChoice: 'sunshine', // 'sunshine' | 'smear' | 'custom'
     customSide: 'defender',
     customPhotoUrl: '',
+    customCandidateName: '',
     playerSide: 'defender',
     aiSide: 'manipulator',
     engine: null,
@@ -81,6 +82,7 @@
       roomCode: '',
       roomName: '',
       mySide: 'defender',
+      myNickname: '',
       myChar: 'sunshine',
       oppChar: 'smear',
       oppNickname: '線上對手',
@@ -214,10 +216,25 @@
       });
     });
 
+    const savedName = getStoredNickname();
+    state.customCandidateName = savedName;
+    const customNameInp = $('char-custom-name-input');
+    if (customNameInp && savedName) {
+      customNameInp.value = savedName;
+    }
+
     const nickInput = $('multi-nickname-input');
     if (nickInput) {
-      nickInput.value = getStoredNickname() || `台灣選民${Math.floor(10 + Math.random() * 89)}`;
+      nickInput.value = savedName || `台灣選民${Math.floor(10 + Math.random() * 89)}`;
     }
+  }
+
+  function getEffectivePlayerName(side) {
+    const inp = $('char-custom-name-input');
+    const raw = (inp && inp.value) || state.customCandidateName || '';
+    const cleaned = String(raw).replace(/[\r\n\t]/g, ' ').trim().slice(0, 12);
+    if (cleaned) return cleaned;
+    return side === 'manipulator' ? '蔣致遠' : '林明軒';
   }
 
   function refreshCampaignResumePanel() {
@@ -231,7 +248,8 @@
     }
     const stage = Campaign.CAMPAIGN_STAGES[saved.stageIndex] || Campaign.CAMPAIGN_STAGES[0];
     const sideLabel = saved.playerSide === 'defender' ? '☀️ 陽光政見' : '🎭 抹黑選戰';
-    sum.textContent = `進度：第 ${saved.stageIndex + 1}/4 關【${stage.officeLabel}】｜${sideLabel}｜💰 參選金 ${saved.funds}`;
+    const cName = saved.playerName ? `「${saved.playerName}」` : '';
+    sum.textContent = `進度：${cName}第 ${saved.stageIndex + 1}/4 關【${stage.officeLabel}】｜${sideLabel}｜💰 參選金 ${saved.funds}`;
     panel.classList.remove('hidden');
   }
 
@@ -287,7 +305,8 @@
 
   function startNewStoryAfterChar() {
     const charId = state.selectedCharChoice === 'smear' ? 'smear' : 'sunshine';
-    state.campaignRun = Campaign.createRun(state.playerSide, charId);
+    const customName = getEffectivePlayerName(state.playerSide);
+    state.campaignRun = Campaign.createRun(state.playerSide, charId, customName);
     state.tutIndex = 0;
     renderTutorialSlide();
     switchScreen('screen-tutorial');
@@ -318,14 +337,16 @@
     state.pendingTargetType = null;
     const cityId = ($('free-city-select') && $('free-city-select').value) || 'random';
     const instPreset = ($('free-inst-select') && $('free-inst-select').value) || 'random';
+    const myName = getEffectivePlayerName(state.playerSide);
     state.engine = new GameEngine({
       cityId,
-      institutions: buildFreeInstitutionsConfig(instPreset)
+      institutions: buildFreeInstitutionsConfig(instPreset),
+      playerNames: { [state.playerSide]: myName }
     });
     showProfileRevealScreen();
   }
 
-  function formatProfileSheetHtml(label, side, profile, roleCode) {
+  function formatProfileSheetHtml(label, side, profile, roleCode, displayName) {
     const pObj = CardsData.PARTIES || {};
     const fObj = CardsData.FAMILY_BACKGROUNDS || {};
     const eObj = CardsData.EDUCATION_BACKGROUNDS || {};
@@ -334,12 +355,13 @@
     const famDef = fObj[profile.family] || fObj.ordinary || { id: 'ordinary', name: '普通素人', icon: '🌱', desc: '清白素人' };
     const eduDef = eObj[profile.education] || eObj.practical || { id: 'practical', name: '基層實務', icon: '🔧' };
     const netDef = nObj[profile.network] || nObj.solo || { id: 'solo', name: '清廉獨行', icon: '🧭' };
-    const sideTitle = side === 'defender' ? '☀️ 陽光政見候選人' : '🎭 抹黑選戰候選人';
+    const sideTitle = side === 'defender' ? '☀️ 陽光政見' : '🎭 抹黑選戰';
+    const titleStr = displayName ? `${displayName}（${sideTitle}）` : `${sideTitle}候選人`;
     const roleLabel = roleCode === 'incumbent' ? '👑 現任執政者' : '🔥 在野挑戰者';
 
     return `
       <div class="profile-sheet-head">
-        <strong>${label}｜${sideTitle}</strong>
+        <strong>${label}｜${titleStr}</strong>
         <span class="party-badge ${partyDef.id}">${partyDef.icon} ${partyDef.name}・${roleLabel}</span>
       </div>
       <div class="profile-traits-grid">
@@ -367,8 +389,15 @@
       banner.textContent = `自由對局｜${pub.city ? pub.city.name : '台灣縣市'}（${pub.city ? pub.city.officeTitle : '市長'}）`;
     }
 
-    $('reveal-self-card').innerHTML = formatProfileSheetHtml('我方角色', mySide, pub.profiles[mySide], pub.roles[mySide]);
-    $('reveal-opp-card').innerHTML = formatProfileSheetHtml('本場對手', oppSide, pub.profiles[oppSide], pub.roles[oppSide]);
+    const myDisplayName =
+      (pub.players && pub.players[mySide] && pub.players[mySide].name) ||
+      (state.mode === 'online' ? state.onlineMeta.myNickname : getEffectivePlayerName(mySide));
+    const oppDisplayName =
+      (pub.players && pub.players[oppSide] && pub.players[oppSide].name) ||
+      (state.mode === 'online' ? state.onlineMeta.oppNickname : oppSide === 'manipulator' ? '蔣致遠' : '林明軒');
+
+    $('reveal-self-card').innerHTML = formatProfileSheetHtml('我方角色', mySide, pub.profiles[mySide], pub.roles[mySide], myDisplayName);
+    $('reveal-opp-card').innerHTML = formatProfileSheetHtml('本場對手', oppSide, pub.profiles[oppSide], pub.roles[oppSide], oppDisplayName);
 
     const dynEl = $('reveal-dynamic-list');
     dynEl.innerHTML = '';
@@ -560,9 +589,12 @@
     turnOwner.classList.toggle('enemy', !isMyTurn);
 
     // 2. 對手資訊與意圖
-    const oppCharName = oppSide === 'manipulator' ? '蔣致遠（抹黑方）' : '林明軒（陽光方）';
+    const oppPlayerObj = pub.players && pub.players[oppSide];
+    const oppCharName =
+      (oppPlayerObj && oppPlayerObj.name) ||
+      (oppSide === 'manipulator' ? '蔣致遠（抹黑方）' : '林明軒（陽光方）');
     $('opp-name').textContent =
-      state.mode === 'online' ? `${state.onlineMeta.oppNickname}` : oppCharName;
+      state.mode === 'online' ? `${state.onlineMeta.oppNickname || oppCharName}` : oppCharName;
 
     const oppProfile = pub.profiles && pub.profiles[oppSide];
     const oppParty = (oppProfile && oppProfile.party) || 'blue';
@@ -710,6 +742,11 @@
     $('self-dirt-fill').style.width = `${Math.min(100, selfDirt)}%`;
 
     const myPlayer = pub.players && pub.players[mySide];
+    const selfDisplay =
+      (myPlayer && myPlayer.name) ||
+      (state.mode === 'online' ? state.onlineMeta.myNickname : getEffectivePlayerName(mySide));
+    const selfNameEl = $('self-name-label');
+    if (selfNameEl) selfNameEl.textContent = selfDisplay;
     $('ap-display').textContent = `AP ${myPlayer ? myPlayer.ap : 0}/${myPlayer ? myPlayer.maxAp : 4}`;
 
     const endTurnBtn = $('end-turn-btn');
@@ -821,10 +858,16 @@
     if (profDetail && pub.profiles) {
       const mySide = state.playerSide;
       const oppSide = mySide === 'defender' ? 'manipulator' : 'defender';
+      const myName =
+        (pub.players && pub.players[mySide] && pub.players[mySide].name) ||
+        getEffectivePlayerName(mySide);
+      const oppName =
+        (pub.players && pub.players[oppSide] && pub.players[oppSide].name) ||
+        (oppSide === 'manipulator' ? '蔣致遠' : '林明軒');
       profDetail.innerHTML =
-        formatProfileSheetHtml('我方', mySide, pub.profiles[mySide], pub.roles[mySide]) +
+        formatProfileSheetHtml('我方', mySide, pub.profiles[mySide], pub.roles[mySide], myName) +
         '<div style="height:8px"></div>' +
-        formatProfileSheetHtml('對手', oppSide, pub.profiles[oppSide], pub.roles[oppSide]);
+        formatProfileSheetHtml('對手', oppSide, pub.profiles[oppSide], pub.roles[oppSide], oppName);
     }
 
     const logList = $('log-list');
@@ -946,7 +989,10 @@
           : resolveLive2DSrc(charId, won ? 'idle' : 'shock');
     }
 
-    $('result-title').textContent = won ? '🎉 開票勝選！當選成功！' : '💔 惜敗落選，捲土重來';
+    const myDisplay =
+      (pub.players && pub.players[state.playerSide] && pub.players[state.playerSide].name) ||
+      getEffectivePlayerName(state.playerSide);
+    $('result-title').textContent = won ? `🎉 ${myDisplay} 開票勝選！當選成功！` : `💔 ${myDisplay} 惜敗落選，捲土重來`;
     $('result-subtitle').textContent = `${pub.city ? pub.city.name : ''}｜最終民意 ${myVotes} 票 vs ${oppVotes} 票`;
 
     const statsGrid = $('result-stats-grid');
@@ -965,7 +1011,7 @@
         const goldBonus = (pub.earnedGoldFunds && pub.earnedGoldFunds[state.playerSide]) || 0;
         const outcome = Campaign.completeStageVictory(state.campaignRun, pub.votes, pub.dirt, goldBonus);
         if (outcome.finishedCampaign) {
-          $('result-title').textContent = '👑 榮登市長寶座！全關卡稱霸！';
+          $('result-title').textContent = `👑 ${myDisplay} 榮登市長寶座！稱霸全關卡！`;
           $('result-subtitle').textContent = `恭喜完成「里長 ➔ 議員 ➔ 立委 ➔ 市長」巔峰政治之路！（總資金 ${state.campaignRun.funds}）`;
           const doneBtn = document.createElement('button');
           doneBtn.type = 'button';
@@ -1257,6 +1303,7 @@
         roomCode: msg.roomCode,
         roomName: msg.roomName || '',
         mySide: msg.mySide,
+        myNickname: msg.myNickname || state.customCandidateName || '',
         myChar: msg.myChar || (msg.mySide === 'defender' ? 'sunshine' : 'smear'),
         oppChar: msg.oppChar || (msg.mySide === 'defender' ? 'smear' : 'sunshine'),
         oppNickname: msg.oppNickname || '線上對手',
@@ -1420,6 +1467,27 @@
     });
 
     // 選角畫面
+    const customNameInp = $('char-custom-name-input');
+    if (customNameInp) {
+      customNameInp.addEventListener('input', () => {
+        const val = customNameInp.value.trim();
+        state.customCandidateName = val;
+        saveNickname(val);
+        const multiInp = $('multi-nickname-input');
+        if (multiInp && val) multiInp.value = val;
+      });
+    }
+
+    const multiNickInp = $('multi-nickname-input');
+    if (multiNickInp) {
+      multiNickInp.addEventListener('input', () => {
+        const val = multiNickInp.value.trim();
+        state.customCandidateName = val;
+        saveNickname(val);
+        if (customNameInp) customNameInp.value = val;
+      });
+    }
+
     $('char-back-btn').addEventListener('click', () => switchScreen(state.charReturnScreen));
     document.querySelectorAll('.char-pick-card').forEach((card) => {
       card.addEventListener('click', (e) => {

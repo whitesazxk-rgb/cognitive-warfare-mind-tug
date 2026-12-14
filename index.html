@@ -139,6 +139,12 @@
         </div>
 
         <div class="menu-scroll-body">
+          <div class="name-input-card">
+            <label class="field-box">
+              <span>✏️ 自訂候選人姓名（將顯示於對戰畫面與開票榜單）</span>
+              <input type="text" id="char-custom-name-input" maxlength="12" placeholder="輸入候選人姓名（例如：陳大文，留空用預設名）" />
+            </label>
+          </div>
           <p class="section-hint" id="char-select-sub">挑選雙 2D Live 主角，或上傳個人照片擔任參戰頭像！</p>
 
           <div class="char-pick-list">
@@ -217,7 +223,7 @@
             </div>
             <div class="form-grid-2">
               <label class="field-box">
-                <span>你的選戰暱稱</span>
+                <span>你的候選人姓名（對戰顯示）</span>
                 <input type="text" id="multi-nickname-input" maxlength="14" placeholder="例如：台北市民小陳" />
               </label>
               <label class="field-box">
@@ -471,7 +477,8 @@
           <div class="cockpit-top-row">
             <div class="self-mini-profile">
               <img id="self-live-badge" class="self-mini-avatar" src="assets/live2d/sunshine/idle.png" alt="我方角色" />
-              <div>
+              <div class="self-mini-meta">
+                <strong class="self-name-label" id="self-name-label">林明軒</strong>
                 <div class="self-tags-line">
                   <span class="party-badge green" id="self-party-badge">💚 綠黨</span>
                   <span class="office-badge" id="self-office-badge">挑戰者</span>

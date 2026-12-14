@@ -305,7 +305,11 @@ function createRoomManager() {
     room.updatedAt = Date.now();
     room.engine = new GameEngine({
       cityId: room.cityId,
-      institutions: room.institutionsConfig || 'random'
+      institutions: room.institutionsConfig || 'random',
+      playerNames: {
+        manipulator: manipClient ? manipClient.nickname : '',
+        defender: defClient ? defClient.nickname : ''
+      }
     });
     room.personas = {
       manipulator: crypto.randomInt(0, 2),

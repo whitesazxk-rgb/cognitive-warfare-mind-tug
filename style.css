@@ -545,6 +545,18 @@ button, input, select {
 }
 
 /* 3. 角色選擇 */
+.name-input-card {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), var(--surface));
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.name-input-card .field-box span {
+  color: #bae6fd;
+  font-size: 13px;
+}
+
 .char-pick-list {
   display: flex;
   flex-direction: column;
@@ -1488,6 +1500,22 @@ button, input, select {
   border: 2px solid var(--sunshine);
   background: #0b1120;
   flex-shrink: 0;
+}
+
+.self-mini-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.self-name-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 900;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
 }
 
 .self-tags-line {
