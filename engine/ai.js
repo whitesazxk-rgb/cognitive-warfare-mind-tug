@@ -88,6 +88,11 @@
       const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
       const avgWeight = 2.0;
       score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
+    } else if (card.id === 'RM_INC_2') {
+      const myDirt = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+      score = 13 + (myDirt >= 30 ? 12 : 4) + (isLastTurn ? 2 : 6);
+    } else if (card.id === 'RM_OPP_1') {
+      score = 18 + (engine.polarization >= 50 ? 6 : 3);
     } else {
       const voter = engine.getVoter(targetId);
       if (!voter) return -100;
@@ -142,6 +147,12 @@
         const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
         const shift = oppDirt >= 45 ? -3 : oppDirt >= 20 ? -2 : -1;
         score = 10 + (voter.shield ? 4 : effectiveStanceShift(voter, shift) * w * 6.5) + (oppDirt >= 45 ? 13 : oppDirt >= 20 ? 7 : -2);
+      } else if (card.id === 'RM_INC_1') {
+        score = 13 + (voter.shield ? 5 : effectiveStanceShift(voter, -2) * w * 6.5) + 4;
+      } else if (card.id === 'RM_OPP_2') {
+        const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
+        const shift = oppDirty >= 25 ? -2 : -1;
+        score = 11 + (voter.shield ? 4 : effectiveStanceShift(voter, shift) * w * 6.5) + (oppDirty >= 25 ? 10 : 3);
       } else if (card.id === 'IM_EXE') {
         const shiftVal = voter.shield ? 7 : effectiveStanceShift(voter, -2) * w * 6.5;
         score = 12 + shiftVal + (isLastTurn ? 0 : 9);
@@ -168,17 +179,7 @@
         const trackCount = engine.track.length;
         if (isLastTurn) {
           score = effectiveStanceShift(voter, -1) * w * 5;
-        } else if (card.id === 'M28') {
-      const hasScaleCard = engine.players.manipulator.hand.some((c) => c.dirtScale === 'opp');
-      const oppDirty = engine.dirt ? engine.dirt.defender || 0 : 0;
-      const nearBacklash = oppDirty < 75 && oppDirty + 24 >= 50 ? 10 : 3;
-      score = 17 + (hasScaleCard ? 10 : 0) + nearBacklash + (oppDirty + 24 >= 75 ? 16 : 0);
-    } else if (card.id === 'M30') {
-      const oppDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
-      const count = oppDirt >= 55 ? 5 : oppDirt >= 30 ? 3 : 2;
-      const avgWeight = 2.0;
-      score = 9 + count * avgWeight * 5.2 + (oppDirt >= 30 ? 6 : 0) + (oppDirt >= 55 ? 18 : 0);
-    } else {
+        } else {
           score = (trackCount >= 1 ? 16 : 9) + effectiveStanceShift(voter, -1) * w * 3;
         }
       } else if (card.goesToTrack) {
@@ -427,6 +428,17 @@
       const low2 = engine.voters.slice().sort((a, b) => a.stance - b.stance).slice(0, 2);
       const swing = low2.reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
       score = 14 + swing * 7 + (engine.polarization >= 45 ? 10 : 4);
+    } else if (card.id === 'RD_INC_1') {
+      const low2 = engine.voters.slice().sort((a, b) => a.stance - b.stance).slice(0, 2);
+      const swing = low2.reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
+      const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+      score = 13 + swing * 6.5 + (myDirt >= 20 ? 8 : 2) + engine.voters.filter((v) => v.fog > 0).length * 2.5;
+    } else if (card.id === 'RD_OPP_2') {
+      const oppDirty = engine.dirt && engine.dirt.manipulator >= 30;
+      const count = oppDirty ? 3 : 2;
+      const low = engine.voters.slice().sort((a, b) => a.stance - b.stance).slice(0, count);
+      const swing = low.reduce((acc, v) => acc + effectiveStanceShift(v, 1) * voterWeight(v), 0);
+      score = 12 + swing * 6.5 + (oppDirty ? 11 : 3);
     } else {
       const voter = engine.getVoter(targetId);
       if (!voter) return -100;
@@ -499,6 +511,13 @@
         score = 8 + effectiveStanceShift(voter, gain) * w * 6.8 + (oppDirt >= 60 ? 15 : oppDirt >= 35 ? 5 : -3);
       } else if (card.id === 'ID_LOC') {
         score = 13 + effectiveStanceShift(voter, 2) * w * 7 + (voter.apathy > 0 ? 4 : 0);
+      } else if (card.id === 'RD_INC_2') {
+        const hiddenCount = engine.track.filter((t) => !t.revealed).length;
+        score = 11 + effectiveStanceShift(voter, 1) * w * 6.5 + (!voter.shield ? 9 : 1) + (hiddenCount > 0 ? 4 : 0);
+      } else if (card.id === 'RD_OPP_1') {
+        const myDirt = engine.dirt ? engine.dirt.defender || 0 : 0;
+        const oppDirt = engine.dirt ? engine.dirt.manipulator || 0 : 0;
+        score = 11 + effectiveStanceShift(voter, 1) * w * 6.5 + (myDirt >= 20 ? 8 : 2) + (oppDirt + 16 >= 75 ? 10 : 4);
       }
     }
 

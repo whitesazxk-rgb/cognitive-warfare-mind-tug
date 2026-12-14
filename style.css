@@ -3077,6 +3077,61 @@ body {
   }
 }
 
+/* 現任市長 vs 在野黨挑戰者 徽章與專屬角色卡框線 */
+.seat-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(11.5px, 0.78vw, 13.5px);
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+}
+
+.seat-role-badge.seat-incumbent {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.24), rgba(161, 98, 7, 0.34));
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+.seat-role-badge.seat-opposition {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.24), rgba(154, 52, 18, 0.34));
+  border-color: #fb923c;
+  color: #fed7aa;
+}
+
+.hand-card.is-role-card.role-incumbent {
+  border-color: #facc15;
+  background: linear-gradient(180deg, #2d2511, #19150b);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.42), 0 10px 22px rgba(0, 0, 0, 0.8);
+}
+
+.hand-card.is-role-card.role-opposition {
+  border-color: #fb923c;
+  background: linear-gradient(180deg, #2e1a12, #1b0f0a);
+  box-shadow: 0 0 18px rgba(251, 146, 60, 0.42), 0 10px 22px rgba(0, 0, 0, 0.8);
+}
+
+.card-role-tag {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 4px;
+}
+
+.card-role-tag.incumbent {
+  background: rgba(234, 179, 8, 0.85);
+  color: #1c1100;
+}
+
+.card-role-tag.opposition {
+  background: rgba(234, 88, 12, 0.88);
+  color: #fff7ed;
+}
+
 @media (max-width: 1220px) {
   .star-stage-body { grid-template-columns: 1fr; }
   .star-preset-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }

@@ -2718,6 +2718,18 @@
 
     const moodBadgeEl = document.getElementById('opp-mood-badge');
     const moodFxEl = document.getElementById('opp-mood-fx');
+    const oppSeatBadge = document.getElementById('opp-seat-badge');
+    if (oppSeatBadge && pub.roles) {
+      const oppRole = pub.roles[oppSide] || 'opposition';
+      oppSeatBadge.className = 'seat-role-badge ' + (oppRole === 'incumbent' ? 'seat-incumbent' : 'seat-opposition');
+      const office =
+        pub.campaign && pub.campaign.officeLabel
+          ? pub.campaign.officeLabel
+          : pub.city
+          ? `${pub.city.name}${pub.city.officeTitle}`
+          : '市長';
+      oppSeatBadge.textContent = oppRole === 'incumbent' ? `👑 現任${office}` : '🔥 在野黨挑戰者';
+    }
     if (moodBadgeEl) {
       moodBadgeEl.className = 'opp-mood-badge ' + activeMood;
       moodBadgeEl.textContent =
@@ -2934,6 +2946,18 @@
     const selfSideLabel = viewer === 'defender' ? '我方：陽光政見候選人' : '我方：抹黑選戰候選人';
     document.getElementById('self-role-tag').textContent =
       state.mode === 'online' ? `${selfSideLabel}｜${state.online.myNickname}` : selfSideLabel;
+    const selfSeatBadge = document.getElementById('self-seat-badge');
+    if (selfSeatBadge && pub.roles) {
+      const myRole = pub.roles[viewer] || 'incumbent';
+      selfSeatBadge.className = 'seat-role-badge ' + (myRole === 'incumbent' ? 'seat-incumbent' : 'seat-opposition');
+      const office =
+        pub.campaign && pub.campaign.officeLabel
+          ? pub.campaign.officeLabel
+          : pub.city
+          ? `${pub.city.name}${pub.city.officeTitle}`
+          : '市長';
+      selfSeatBadge.textContent = myRole === 'incumbent' ? `👑 現任${office}` : '🔥 在野黨挑戰者';
+    }
 
     const selfBadgeEl = document.getElementById('self-badge-avatar');
     if (selfBadgeEl && StarMaker) {
@@ -3018,6 +3042,7 @@
         'hand-card ' +
         (viewer === 'manipulator' ? 'side-manipulator' : 'side-defender') +
         (card.isInstitution ? ' is-institution' : '') +
+        (card.isRoleCard ? ` is-role-card role-${card.roleType || 'incumbent'}` : '') +
         (dirtBoostActive && !disabled ? ' dirt-boosted' : '') +
         (disabled ? ' disabled' : '') +
         (willCombo && !disabled ? ' can-combo' : '') +
@@ -3031,6 +3056,7 @@
           <div class="card-top">
             <div>
               <span class="card-code">${card.code}</span>
+              ${card.isRoleCard ? `<span class="card-role-tag ${card.roleType || 'incumbent'}">${card.roleType === 'incumbent' ? '👑現任' : '🔥在野'}</span>` : ''}
               ${willCombo ? '<span class="card-combo-tag">⚡連鎖</span>' : ''}
               ${card.dirtGain ? `<span class="card-dirt-tag">💩+${card.dirtGain}</span>` : ''}
               ${card.oppDirtGain ? `<span class="card-opp-dirt-tag">🎯敵汙+${card.oppDirtGain}</span>` : ''}

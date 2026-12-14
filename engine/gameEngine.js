@@ -52,14 +52,30 @@
     return result;
   }
 
+  function resolvePoliticalRoles(cfg) {
+    if (
+      cfg &&
+      typeof cfg === 'object' &&
+      (cfg.manipulator === 'incumbent' || cfg.manipulator === 'opposition') &&
+      (cfg.defender === 'incumbent' || cfg.defender === 'opposition') &&
+      cfg.manipulator !== cfg.defender
+    ) {
+      return { manipulator: cfg.manipulator, defender: cfg.defender };
+    }
+    return Math.random() < 0.5
+      ? { manipulator: 'incumbent', defender: 'opposition' }
+      : { manipulator: 'opposition', defender: 'incumbent' };
+  }
+
   class GameEngine {
     constructor(options) {
       const opts = options || {};
       this.maxTurns = opts.maxTurns || 8;
       this.selectedCityId = opts.cityId || 'random';
       this.selectedInstitutions = opts.institutions || 'random';
+      this.selectedRoles = opts.roles || 'random';
       this.campaign = opts.campaign || null;
-      this.reset(this.selectedCityId, this.selectedInstitutions, this.campaign);
+      this.reset(this.selectedCityId, this.selectedInstitutions, this.campaign, this.selectedRoles);
     }
 
     hasRelic(side, relicId) {
@@ -122,7 +138,7 @@
       };
     }
 
-    reset(cityId, institutionsCfg, campaignCfg) {
+    reset(cityId, institutionsCfg, campaignCfg, rolesCfg) {
       if (cityId !== undefined) {
         this.selectedCityId = cityId;
       }
@@ -132,8 +148,12 @@
       if (campaignCfg !== undefined) {
         this.campaign = campaignCfg;
       }
+      if (rolesCfg !== undefined) {
+        this.selectedRoles = rolesCfg;
+      }
       this.city = this.pickCity(this.selectedCityId);
       this.institutions = resolveInstitutions(this.selectedInstitutions);
+      this.roles = resolvePoliticalRoles(this.selectedRoles);
       this.turn = 1;
       this.activeSide = 'manipulator';
       this.gameOver = false;
@@ -215,8 +235,20 @@
         }
       });
 
-      const finalManipDeck = shuffle(manipDeck).concat(priorityManip.slice(0, 2));
-      const finalDefDeck = shuffle(defDeck).concat(priorityDef.slice(0, 2));
+      const roleCardsMap = CardsData.ROLE_CARDS || {};
+      const manipRoleIds =
+        this.roles.manipulator === 'incumbent' ? ['RM_INC_1', 'RM_INC_2'] : ['RM_OPP_1', 'RM_OPP_2'];
+      const defRoleIds =
+        this.roles.defender === 'incumbent' ? ['RD_INC_1', 'RD_INC_2'] : ['RD_OPP_1', 'RD_OPP_2'];
+      const manipRoleCards = manipRoleIds.map((id) => roleCardsMap[id]).filter(Boolean).map((tpl) => Object.assign({}, tpl));
+      const defRoleCards = defRoleIds.map((id) => roleCardsMap[id]).filter(Boolean).map((tpl) => Object.assign({}, tpl));
+      manipRoleCards.forEach((c) => manipDeck.push(c));
+      defRoleCards.forEach((c) => defDeck.push(c));
+
+      const tailManip = priorityManip.slice(0, 1).concat(manipRoleCards.slice(0, 1));
+      const tailDef = priorityDef.slice(0, 1).concat(defRoleCards.slice(0, 1));
+      const finalManipDeck = shuffle(manipDeck).concat(tailManip);
+      const finalDefDeck = shuffle(defDeck).concat(tailDef);
 
       this.players = {
         manipulator: {
@@ -244,8 +276,14 @@
 
       const top2 = this.voters.slice().sort((a, b) => b.baseVotes - a.baseVotes).slice(0, 2);
       const coreDesc = top2.map((v) => `${v.name} ${v.baseVotes} 票`).join('、');
+      const officeLabel =
+        this.campaign && this.campaign.officeLabel
+          ? this.campaign.officeLabel
+          : `${this.city.name}${this.city.officeTitle}`;
+      const incOwner = this.roles.manipulator === 'incumbent' ? '抹黑候選人' : '陽光候選人';
+      const oppOwner = this.roles.manipulator === 'opposition' ? '抹黑候選人' : '陽光候選人';
       this.addLog(
-        `第 1 回合開始：202X ${this.city.name}${this.city.officeTitle}選戰揭幕！本區核心票倉：${coreDesc}｜抹黑控【${manipInstNames.join('、') || '無'}】｜陽光控【${defInstNames.join('、') || '無'}】。`
+        `第 1 回合開始：202X ${this.city.name}${this.city.officeTitle}選戰揭幕！👑 現任${officeLabel}：${incOwner}｜🔥 在野黨挑戰者：${oppOwner}｜核心票倉：${coreDesc}｜抹黑控【${manipInstNames.join('、') || '無'}】｜陽光控【${defInstNames.join('、') || '無'}】。`
       );
 
       if (this.campaign && this.campaign.playerSide) {
@@ -1361,6 +1399,51 @@
           this.addLog(msg);
           return msg;
         }
+        case 'RM_INC_1': {
+          const voter = this.getVoter(targetId);
+          this.shiftStance(voter, -2, { canBeShielded: true, sourceName: card.name });
+          this.adjustDirt('defender', card.oppDirtGain || 10);
+          this.adjustDirt('manipulator', card.dirtGain || 8);
+          this.pushFxEvent({ kind: 'bribe', title: '👑 現任市長剪綵綁標工程！', detail: `${voter.name} 立場 -2、在野對手髒汙 +10！`, side: 'manipulator', targetVoterId: voter.id });
+          const msg = `【👑現任專屬】「${card.name}」動員樁腳：${voter.name} -2 立場、在野對手髒汙 +10、自身髒汙 +8！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'RM_INC_2': {
+          this.adjustDirt('manipulator', card.selfDirtDelta || -10, { fromRelicPassive: false });
+          this.adjustDirt('defender', card.oppDirtGain || 14);
+          const picked = shuffle(this.voters).slice(0, 2);
+          picked.forEach((v) => this.addFog(v, 1));
+          this.pushFxEvent({ kind: 'mud_attack', title: '👑 現任行政資源壓新聞！', detail: `自身髒汙 -10、在野對手髒汙 +14、${picked.map((v) => v.name).join('、')} +1 霧氣！`, side: 'manipulator', targetVoterId: null });
+          const msg = `【👑現任專屬】「${card.name}」壓下醜聞並反抹黑：自身髒汙 -10、在野對手髒汙 +14、${picked.map((v) => v.name).join('、')} +1 霧氣！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'RM_OPP_1': {
+          const picked = shuffle(this.voters).slice(0, 2);
+          picked.forEach((v) => this.shiftStance(v, -1, { canBeShielded: true, sourceName: card.name }));
+          this.adjustDirt('defender', card.oppDirtGain || 18);
+          this.adjustDirt('manipulator', card.dirtGain || 6);
+          this.trust = clamp(this.trust - 8, 0, 100);
+          this.adjustPolarization(14, 'manipulator');
+          this.pushFxEvent({ kind: 'mud_attack', title: '🔥 在野黨「下架市府」怒火動員！', detail: `現任對手髒汙 +18、信任 -8、撕裂 +14！`, side: 'manipulator', targetVoterId: null });
+          const msg = `【🔥在野專屬】「${card.name}」全城動員：現任對手髒汙 +18、${picked.map((v) => v.name).join('、')} -1 立場、信任 -8、撕裂 +14、自身髒汙 +6！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'RM_OPP_2': {
+          const voter = this.getVoter(targetId);
+          const oppDirty = (this.dirt.defender || 0) >= 25;
+          const shift = oppDirty ? -2 : -1;
+          this.shiftStance(voter, shift, { canBeShielded: true, sourceName: card.name });
+          this.adjustDirt('defender', card.oppDirtGain || 16);
+          this.adjustDirt('manipulator', card.dirtGain || 5);
+          if (oppDirty) this.drawCards('manipulator', 1);
+          this.pushFxEvent({ kind: oppDirty ? 'combo' : 'mud_attack', title: '🔥 議會咆哮質詢爆黑料！', detail: `現任對手髒汙 +16、${voter.name} ${shift} 立場${oppDirty ? '並追抽 1 牌' : ''}！`, side: 'manipulator', targetVoterId: voter.id, comboLevel: oppDirty ? 3 : 2 });
+          const msg = `【🔥在野專屬】「${card.name}」痛批現任：現任髒汙 +16、${voter.name} ${shift} 立場${oppDirty ? '（高汙追擊抽 1 牌！）' : ''}、自身髒汙 +5！`;
+          this.addLog(msg);
+          return msg;
+        }
         default:
           return '';
       }
@@ -1943,6 +2026,57 @@
           this.addLog(msg);
           return msg;
         }
+        case 'RD_INC_1': {
+          const low2 = this.voters.slice().sort((a, b) => a.stance - b.stance).slice(0, 2);
+          low2.forEach((v) => this.shiftStance(v, 1));
+          this.adjustDirt('defender', card.selfDirtDelta || -12);
+          this.trust = clamp(this.trust + 8, 0, 100);
+          this.voters.forEach((v) => { v.fog = Math.max(0, v.fog - 1); });
+          this.pushFxEvent({ kind: 'awaken', title: '👑 現任市長公開執政儀表板！', detail: `${low2.map((v) => v.name).join('、')} +1 立場、髒汙 -12、信任 +8！`, side: 'defender', targetVoterId: null });
+          const msg = `【👑現任專屬】「${card.name}」展現透明政績：${low2.map((v) => v.name).join('、')} +1 立場、自身髒汙 -12、信任 +8、全場清 1 霧氣！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'RD_INC_2': {
+          const voter = this.getVoter(targetId);
+          voter.shield = true;
+          voter.apathy = Math.max(0, voter.apathy - 1);
+          this.shiftStance(voter, 1);
+          const hidden = this.track.find((t) => !t.revealed);
+          if (hidden) hidden.revealed = true;
+          this.pushFxEvent({ kind: 'awaken', title: '👑 市政透明應變中心啟動！', detail: `${voter.name} 獲清醒護盾且 +1 立場${hidden ? '、揭露 1 則暗牌' : ''}！`, side: 'defender', targetVoterId: voter.id });
+          const msg = `【👑現任專屬】「${card.name}」即時澄清：${voter.name} 獲【清醒護盾】、+1 立場且減 1 冷感${hidden ? `（並揭露「${hidden.card.name}」）` : ''}！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'RD_OPP_1': {
+          const voter = this.getVoter(targetId);
+          this.shiftStance(voter, 1);
+          this.adjustDirt('manipulator', card.oppDirtGain || 16);
+          this.adjustDirt('defender', card.selfDirtDelta || -10);
+          this.trust = clamp(this.trust + 5, 0, 100);
+          this.pushFxEvent({ kind: 'awaken', title: '🔥 在野黨監督揭弊直擊！', detail: `${voter.name} +1 立場、現任對手髒汙 +16、我方髒汙 -10！`, side: 'defender', targetVoterId: voter.id });
+          const msg = `【🔥在野專屬】「${card.name}」監督有成：${voter.name} +1 立場、現任對手髒汙 +16、我方髒汙 -10、信任 +5！`;
+          this.addLog(msg);
+          return msg;
+        }
+        case 'RD_OPP_2': {
+          const oppDirty = (this.dirt.manipulator || 0) >= 30;
+          const count = oppDirty ? 3 : 2;
+          const targets = this.voters.slice().sort((a, b) => a.stance - b.stance).slice(0, count);
+          targets.forEach((v) => {
+            v.apathy = Math.max(0, v.apathy - 1);
+            this.shiftStance(v, 1);
+          });
+          if (oppDirty) {
+            this.adjustPolarization(-12, 'defender');
+            this.drawCards('defender', 1);
+          }
+          this.pushFxEvent({ kind: oppDirty ? 'combo' : 'awaken', title: '🔥 在野革新藍圖大造勢！', detail: `${targets.map((v) => v.name).join('、')} +1 立場${oppDirty ? '、撕裂 -12 並抽 1 牌' : ''}！`, side: 'defender', targetVoterId: null, comboLevel: oppDirty ? 3 : 2 });
+          const msg = `【🔥在野專屬】「${card.name}」號召革新：${targets.map((v) => v.name).join('、')} +1 立場並減冷感${oppDirty ? '（抓準現任高汙：撕裂 -12 並抽 1 牌！）' : ''}！`;
+          this.addLog(msg);
+          return msg;
+        }
         default:
           return '';
       }
@@ -2011,6 +2145,7 @@
           defender: this.dirt.defender || 0
         },
         institutions: Object.assign({}, this.institutions),
+        roles: Object.assign({}, this.roles),
         comboCount: this.turnState.comboCount,
         playedTags: this.turnState.playedTags.slice(),
         nextDefCostDiscount: viewerSide === 'defender' ? this.turnState.nextDefCostDiscount : 0,
