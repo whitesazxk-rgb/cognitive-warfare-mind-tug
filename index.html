@@ -635,6 +635,29 @@
         </div>
       </div>
 
+      <!-- 8D. 手牌放大檢視詳情彈窗（點一次看清楚，再選擇打出） -->
+      <div class="modal-overlay hidden card-inspect-overlay" id="card-inspect-modal">
+        <div class="card-inspect-wrap">
+          <div class="inspect-card-frame" id="inspect-card-frame">
+            <div class="inspect-top-row">
+              <span class="inspect-cost-orb" id="inspect-card-cost">1</span>
+              <span class="inspect-badge-pill" id="inspect-card-badge">DEF-01</span>
+            </div>
+            <h2 class="inspect-card-name" id="inspect-card-name">卡牌名稱</h2>
+            <div class="inspect-target-pill" id="inspect-card-target">🎯 全場立即發動</div>
+            <div class="inspect-desc-scroll">
+              <p class="inspect-card-desc" id="inspect-card-desc"></p>
+            </div>
+            <div class="inspect-meta-tags" id="inspect-card-meta"></div>
+          </div>
+
+          <div class="inspect-actions">
+            <button type="button" class="btn-solid primary full-width" id="btn-inspect-play">⚡ 確認打出此牌</button>
+            <button type="button" class="btn-outline full-width" id="btn-inspect-close">返回手牌</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Toast 輕提示 -->
       <div class="mobile-toast hidden" id="mobile-toast"></div>
     </div>

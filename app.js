@@ -67,6 +67,7 @@
     aiDifficulty: 'tactical',
     aiProfileId: 'whisper_algorithm',
     selectedHandIdx: null,
+    inspectingHandIdx: null,
     pendingTargetType: null,
     aiTurnBusy: false,
     resultShown: false,
@@ -755,11 +756,16 @@
     const hintBar = $('action-hint-bar');
     const cancelBtn = $('cancel-select-btn');
     if (state.pendingTargetType) {
+      const selCard =
+        myPlayer && Array.isArray(myPlayer.hand) && state.selectedHandIdx !== null
+          ? myPlayer.hand[state.selectedHandIdx]
+          : null;
+      const selLabel = selCard ? `「${selCard.name}」` : '';
       hintBar.classList.remove('hidden');
       hintBar.textContent =
         state.pendingTargetType === 'voter'
-          ? '🎯 請點擊上方任一【選民群體】發動此卡！'
-          : '🎯 請點擊輿論發酵軸上的任一【貼文】！';
+          ? `🎯 已選${selLabel}：請點擊上方任一【選民群體】發動此卡！`
+          : `🎯 已選${selLabel}：請點擊輿論發酵軸上的任一【貼文】！`;
       cancelBtn.classList.remove('hidden');
     } else {
       hintBar.classList.add('hidden');
@@ -805,26 +811,7 @@
 
       btn.addEventListener('click', () => {
         unlockAudioOnce();
-        if (!isMyTurn || state.aiTurnBusy) {
-          showToast('目前尚未輪到你行動！');
-          return;
-        }
-        if (myPlayer.ap < cost) {
-          showToast(`行動點數不足（需要 ${cost} AP）！`);
-          return;
-        }
-        if (card.targetType === 'none' || !card.targetType) {
-          executePlayCard(idx, null);
-        } else if (state.selectedHandIdx === idx) {
-          state.selectedHandIdx = null;
-          state.pendingTargetType = null;
-          renderBattle();
-        } else {
-          state.selectedHandIdx = idx;
-          state.pendingTargetType = card.targetType;
-          if (Sfx) Sfx.hover();
-          renderBattle();
-        }
+        openCardInspectModal(idx);
       });
       handGrid.appendChild(btn);
     });
@@ -882,7 +869,98 @@
     }
   }
 
+  function closeCardInspectModal() {
+    state.inspectingHandIdx = null;
+    const modal = $('card-inspect-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function openCardInspectModal(idx) {
+    const pub = getActivePublicState();
+    if (!pub || !pub.players) return;
+    const mySide = state.playerSide;
+    const myPlayer = pub.players[mySide];
+    const hand = (myPlayer && myPlayer.hand) || [];
+    const card = hand[idx];
+    if (!card) return;
+
+    state.inspectingHandIdx = idx;
+    const discount = mySide === 'defender' ? pub.nextDefCostDiscount || 0 : 0;
+    const cost = Math.max(0, (card.cost || 0) - discount);
+    const isMyTurn = !pub.gameOver && pub.activeSide === mySide;
+    const coatInfo = card.coating && CardsData.CARD_COATINGS ? CardsData.CARD_COATINGS[card.coating] : null;
+
+    const frame = $('inspect-card-frame');
+    frame.className =
+      'inspect-card-frame' +
+      (card.isCurse ? ' is-curse' : '') +
+      (card.isPower ? ' is-power' : '') +
+      (coatInfo ? ' has-coat' : '');
+
+    $('inspect-card-cost').textContent = String(cost);
+    $('inspect-card-badge').textContent = card.isCurse
+      ? '☠️ 負面詛咒'
+      : card.isPower
+      ? '⚡ 永久能力'
+      : coatInfo
+      ? `${coatInfo.icon} ${coatInfo.name}`
+      : card.code || card.category || '戰術牌';
+    $('inspect-card-name').textContent = card.name || '';
+
+    const targetLabel =
+      card.targetType === 'voter'
+        ? '🎯 需選擇 1 群【選民群體】作為目標'
+        : card.targetType === 'track'
+        ? '📡 需選擇輿論發酵軸上 1 則【貼文】作為目標'
+        : '⚡ 無需指定目標・立即全場發動';
+    $('inspect-card-target').textContent = targetLabel;
+    $('inspect-card-desc').textContent = card.description || card.desc || '';
+
+    const metaEl = $('inspect-card-meta');
+    metaEl.innerHTML = '';
+    const chips = [];
+    if (coatInfo) chips.push(`${coatInfo.icon} ${coatInfo.name}：${coatInfo.desc}`);
+    if (card.upgraded) chips.push('⬆️ 強化版卡片');
+    if (card.goesToTrack) chips.push('📡 埋入輿論發酵軸');
+    if (card.exhaust || card.coating === 'glass' || card.isPower || card.isCurse) chips.push('🔥 打出後本場消耗移除');
+    if (card.dirtGain) chips.push(`💩 自身髒汙 +${card.dirtGain}`);
+    if (card.oppDirtGain) chips.push(`🎯 對手髒汙 +${card.oppDirtGain}`);
+    if (card.selfDirtDelta && card.selfDirtDelta < 0) chips.push(`🧼 淨化自身髒汙 ${card.selfDirtDelta}`);
+    chips.forEach((txt) => {
+      const span = document.createElement('span');
+      span.className = 'inspect-meta-chip';
+      span.textContent = txt;
+      metaEl.appendChild(span);
+    });
+
+    const playBtn = $('btn-inspect-play');
+    const noTrackTargets = card.targetType === 'track' && (!pub.track || pub.track.length === 0);
+    if (!isMyTurn || state.aiTurnBusy) {
+      playBtn.disabled = true;
+      playBtn.textContent = '⏳ 目前為對手回合（僅供檢視）';
+    } else if (!myPlayer || myPlayer.ap < cost) {
+      playBtn.disabled = true;
+      playBtn.textContent = `⚠️ 行動點不足（需要 ${cost} AP）`;
+    } else if (noTrackTargets) {
+      playBtn.disabled = true;
+      playBtn.textContent = '📡 發酵軸目前無貼文可指定';
+    } else if (card.targetType === 'voter') {
+      playBtn.disabled = false;
+      playBtn.textContent = `🎯 選擇目標選民並打出（${cost} AP）`;
+    } else if (card.targetType === 'track') {
+      playBtn.disabled = false;
+      playBtn.textContent = `📡 選擇發酵軸貼文並打出（${cost} AP）`;
+    } else {
+      playBtn.disabled = false;
+      playBtn.textContent = `⚡ 確認打出此牌（${cost} AP）`;
+    }
+
+    if (Sfx) Sfx.hover();
+    $('card-inspect-modal').classList.remove('hidden');
+  }
+
   function executePlayCard(handIndex, targetId) {
+    closeCardInspectModal();
     state.selectedHandIdx = null;
     state.pendingTargetType = null;
 
@@ -913,6 +991,7 @@
 
   function handleEndTurnClick() {
     unlockAudioOnce();
+    closeCardInspectModal();
     state.selectedHandIdx = null;
     state.pendingTargetType = null;
 
@@ -1555,6 +1634,40 @@
       state.selectedHandIdx = null;
       state.pendingTargetType = null;
       renderBattle();
+    });
+
+    // 手牌放大檢視確認彈窗
+    $('btn-inspect-close').addEventListener('click', closeCardInspectModal);
+    $('card-inspect-modal').addEventListener('click', (e) => {
+      if (e.target === $('card-inspect-modal')) closeCardInspectModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('card-inspect-modal').classList.contains('hidden')) {
+        closeCardInspectModal();
+      }
+    });
+    $('btn-inspect-play').addEventListener('click', () => {
+      const idx = state.inspectingHandIdx;
+      const pub = getActivePublicState();
+      const myPlayer = pub && pub.players ? pub.players[state.playerSide] : null;
+      const card = myPlayer && myPlayer.hand ? myPlayer.hand[idx] : null;
+      if (!card) {
+        closeCardInspectModal();
+        return;
+      }
+      if (card.targetType === 'none' || !card.targetType) {
+        executePlayCard(idx, null);
+      } else {
+        closeCardInspectModal();
+        state.selectedHandIdx = idx;
+        state.pendingTargetType = card.targetType;
+        renderBattle();
+        showToast(
+          card.targetType === 'voter'
+            ? `🎯 請點選上方目標選民以打出「${card.name}」`
+            : `📡 請點選發酵軸貼文以打出「${card.name}」`
+        );
+      }
     });
 
     $('btn-battle-home').addEventListener('click', () => {
