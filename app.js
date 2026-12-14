@@ -266,8 +266,8 @@
 
     const leftImg = document.querySelector('.tut-avatar-box.left img');
     const rightImg = document.querySelector('.tut-avatar-box.right img');
-    const sunMood = state.tutIndex === 2 ? 'shock' : 'glasses';
-    const smearMood = state.tutIndex === 1 ? 'wink' : state.tutIndex === 3 ? 'serious' : 'ok';
+    const sunMood = state.tutIndex === 2 ? 'sulk' : 'taunt';
+    const smearMood = state.tutIndex === 1 ? 'taunt' : state.tutIndex === 3 ? 'sulk' : 'cast';
     if (leftImg) leftImg.src = resolveLive2DSrc('sunshine', sunMood, (u) => { leftImg.src = u; });
     if (rightImg) rightImg.src = resolveLive2DSrc('smear', smearMood, (u) => { rightImg.src = u; });
   }
@@ -527,8 +527,15 @@
     const isMyTurn = !pub.gameOver && pub.activeSide === mySide;
 
     // 1. 頂部 HUD
+    const TIER_MAP = {
+      village: '里長選戰',
+      council: '議員選戰',
+      legislator: '立委選戰',
+      mayor: '市長選戰'
+    };
     $('hud-turn').textContent = `第 ${pub.turn}/${pub.maxTurns} 回`;
-    const tierBadge = pub.officeTier ? `【${pub.officeTier}】` : '';
+    const tierText = pub.officeTier ? TIER_MAP[pub.officeTier] || pub.officeTier : '';
+    const tierBadge = tierText ? `【${tierText}】` : '';
     $('hud-city').textContent = `${pub.city ? pub.city.name : ''}${tierBadge}`;
 
     const hypeVal = Number((pub.hypeMult && pub.hypeMult[mySide]) || 1.0);
@@ -536,16 +543,17 @@
     hypeEl.textContent = `🔥 x${hypeVal.toFixed(1)}`;
     hypeEl.classList.toggle('overdrive', hypeVal >= 2.0);
 
-    const totalVotes = Math.max(1, (pub.votes.atkVotes || 0) + (pub.votes.neuVotes || 0) + (pub.votes.defVotes || 0));
+    const neuVotes = pub.votes.abstainVotes != null ? pub.votes.abstainVotes : pub.votes.neuVotes || 0;
+    const totalVotes = Math.max(1, (pub.votes.atkVotes || 0) + neuVotes + (pub.votes.defVotes || 0));
     $('hud-atk-votes').textContent = `${pub.votes.atkVotes} 票`;
     $('hud-def-votes').textContent = `${pub.votes.defVotes} 票`;
     $('vote-fill-atk').style.width = `${(pub.votes.atkVotes / totalVotes) * 100}%`;
-    $('vote-fill-neu').style.width = `${(pub.votes.neuVotes / totalVotes) * 100}%`;
+    $('vote-fill-neu').style.width = `${(neuVotes / totalVotes) * 100}%`;
     $('vote-fill-def').style.width = `${(pub.votes.defVotes / totalVotes) * 100}%`;
 
     $('hud-trust').textContent = `🛡️ 信任 ${pub.trust}`;
     $('hud-polar').textContent = `⚡ 撕裂 ${pub.polarization}`;
-    $('hud-undecided').textContent = `❔ 中立 ${pub.votes.neuVotes}`;
+    $('hud-undecided').textContent = `❔ 觀望 ${neuVotes}`;
 
     const turnOwner = $('hud-active-side');
     turnOwner.textContent = pub.gameOver ? '對局結束' : isMyTurn ? '輪到你出牌' : '對手思考中';
@@ -1665,11 +1673,10 @@
     bindEvents();
     syncAudioButtons();
     refreshCampaignResumePanel();
+    refreshHomeCutouts();
 
     if (Live2DRig && typeof Live2DRig.preloadAll === 'function') {
-      Live2DRig.preloadAll().then(refreshHomeCutouts).catch(refreshHomeCutouts);
-    } else {
-      refreshHomeCutouts();
+      Promise.resolve(Live2DRig.preloadAll()).then(refreshHomeCutouts).catch(refreshHomeCutouts);
     }
   }
 

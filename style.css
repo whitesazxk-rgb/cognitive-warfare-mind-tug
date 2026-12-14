@@ -1352,7 +1352,7 @@ button, input, select {
 .city-backdrop-diorama {
   position: absolute;
   inset: 0;
-  background: url('assets/bg-city-diorama.jpg') center/cover no-repeat;
+  background: url('assets/city-board.jpg') center/cover no-repeat;
   opacity: 0.25;
   pointer-events: none;
 }

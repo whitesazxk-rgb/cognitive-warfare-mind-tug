@@ -179,7 +179,9 @@
         cbs.forEach((fn) => fn(finalUrl));
       };
       img.onerror = () => {
+        const cbs = pendingLoads.get(key) || [];
         pendingLoads.delete(key);
+        cbs.forEach((fn) => fn(rawUrl));
       };
       img.src = rawUrl;
     } else if (typeof onReady === 'function') {
@@ -190,9 +192,31 @@
   }
 
   function preloadAll() {
+    if (typeof Promise === 'undefined') return null;
+    const jobs = [];
     Object.keys(CHAR_DEFS).forEach((cid) => {
-      ['idle', 'taunt', 'cast', 'sulk'].forEach((m) => getCutoutUrl(cid, m));
+      ['idle', 'taunt', 'cast', 'sulk'].forEach((m) => {
+        jobs.push(
+          new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+              if (!done) {
+                done = true;
+                resolve();
+              }
+            };
+            const url = getCutoutUrl(cid, m, finish);
+            const key = `${getCharDef(cid).id}|${m}`;
+            if (cutoutCache.has(key) || (url && url.startsWith('data:'))) {
+              finish();
+            } else if (typeof document === 'undefined') {
+              finish();
+            }
+          })
+        );
+      });
     });
+    return Promise.all(jobs);
   }
 
   root.MindTug = root.MindTug || {};
